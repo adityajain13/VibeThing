@@ -369,6 +369,90 @@ function Get-GtpThumbnail {
   }
 }
 
+$script:gtpGamePaths = $null
+$script:gtpGamePathsAt = [datetime]::MinValue
+$script:gtpGameIcons = @{}
+$script:gtpDrawingLoaded = $false
+
+# exe paths of PC games Windows' Game Bar knows about, refreshed every 5 minutes
+function Update-GtpGamePaths {
+  if ($null -ne $script:gtpGamePaths -and ((Get-Date) - $script:gtpGamePathsAt).TotalMinutes -lt 5) { return }
+  $set = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
+  foreach ($child in @(Get-ChildItem 'HKCU:\\System\\GameConfigStore\\Children' -ErrorAction SilentlyContinue)) {
+    try {
+      $exe = (Get-ItemProperty -Path $child.PSPath -ErrorAction SilentlyContinue).MatchedExeFullPath
+      if ($exe) { [void]$set.Add([string]$exe) }
+    } catch {}
+  }
+  $script:gtpGamePaths = $set
+  $script:gtpGamePathsAt = Get-Date
+}
+
+# base64 PNG of an exe's icon, converted once per path
+function Get-GtpGameIcon($exePath) {
+  if ($script:gtpGameIcons.ContainsKey($exePath)) { return $script:gtpGameIcons[$exePath] }
+  $b64 = $null
+  try {
+    if (-not $script:gtpDrawingLoaded) { Add-Type -AssemblyName System.Drawing; $script:gtpDrawingLoaded = $true }
+    $bmp = [System.Drawing.Icon]::ExtractAssociatedIcon($exePath).ToBitmap()
+    $ms = New-Object System.IO.MemoryStream
+    $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
+    $b64 = [Convert]::ToBase64String($ms.ToArray())
+  } catch {}
+  $script:gtpGameIcons[$exePath] = $b64
+  return $b64
+}
+
+# The PC game being played: Steam apps that are running, then other running games from the Game Bar list
+function Get-GtpGame {
+  try {
+    $steamPath = ''
+    $steamKey = Get-ItemProperty 'HKCU:\\Software\\Valve\\Steam' -ErrorAction SilentlyContinue
+    if ($steamKey -and $steamKey.SteamPath) { $steamPath = [string]$steamKey.SteamPath }
+
+    $steam = New-Object System.Collections.ArrayList
+    foreach ($key in @(Get-ChildItem 'HKCU:\\Software\\Valve\\Steam\\Apps' -ErrorAction SilentlyContinue)) {
+      try {
+        $app = Get-ItemProperty -Path $key.PSPath -ErrorAction SilentlyContinue
+        if ($app -and $app.Running -eq 1) {
+          [void]$steam.Add([ordered]@{ id = [string]$key.PSChildName; name = [string]$app.Name })
+        }
+      } catch {}
+    }
+
+    Update-GtpGamePaths
+    $others = New-Object System.Collections.ArrayList
+    $seen = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
+    foreach ($proc in @(Get-Process -ErrorAction SilentlyContinue)) {
+      try {
+        $exePath = [string]$proc.Path
+        if ($exePath -eq '') { continue }
+        if (-not $script:gtpGamePaths.Contains($exePath)) { continue }
+        if (-not $seen.Add($exePath)) { continue }
+        $info = (Get-Item -LiteralPath $exePath).VersionInfo
+        $name = ([string]$info.ProductName).Trim()
+        if ($name -eq '') { $name = ([string]$info.FileDescription).Trim() }
+        if ($name -eq '') { $name = [System.IO.Path]::GetFileNameWithoutExtension($exePath) }
+        $icon = $null
+        try { $icon = Get-GtpGameIcon $exePath } catch {}
+        [void]$others.Add([ordered]@{ path = $exePath; name = $name; icon = $icon })
+      } catch {}
+    }
+
+    $steamList = $steam.ToArray()
+    $otherList = $others.ToArray()
+    $o = [ordered]@{
+      ok = $true
+      steamPath = $steamPath
+      steam = $steamList
+      others = $otherList
+    }
+    return ($o | ConvertTo-Json -Compress -Depth 4)
+  } catch {
+    return '{"ok":false,"error":' + (ConvertTo-Json -Compress ([string]$_.Exception.Message)) + '}'
+  }
+}
+
 [Console]::Out.WriteLine('ready')
 [Console]::Out.Flush()
 while ($true) {
@@ -378,7 +462,7 @@ while ($true) {
   if ($sep -lt 0) { continue }
   $id = $line.Substring(0, $sep)
   $cmd = $line.Substring($sep + 1)
-  if ($cmd -eq 'timeline') { $res = Get-GtpTimeline } elseif ($cmd -eq 'thumbnail') { $res = Get-GtpThumbnail } else { $res = [GlanceThingPlus.Api]::Handle($cmd) }
+  if ($cmd -eq 'timeline') { $res = Get-GtpTimeline } elseif ($cmd -eq 'thumbnail') { $res = Get-GtpThumbnail } elseif ($cmd -eq 'game') { $res = Get-GtpGame } else { $res = [GlanceThingPlus.Api]::Handle($cmd) }
   [Console]::Out.WriteLine($id + '|' + $res)
   [Console]::Out.Flush()
 }

@@ -79,6 +79,8 @@ const Player: React.FC = () => {
 
   const showLyric = config.playerLyricsLine && Boolean(lyrics?.synced?.length)
   const p = config.player
+  // a PC game in place of music: just its name and cover
+  const isGame = playerData?.game === true
 
   // The cover is sized in px from measured space. The CarThing runs Chrome 69,
   // where % heights inside the flex layout don't resolve (the art spilled over
@@ -167,12 +169,12 @@ const Player: React.FC = () => {
             </span>
           </button>
           <div className={styles.meta}>
-            <div className={styles.titleRow} data-like={p.showLike && supports('like')}>
+            <div className={styles.titleRow} data-like={!isGame && p.showLike && supports('like')}>
               <div className={styles.text} onClick={() => setFullscreen('cover')}>
                 <p className={styles.name}>{playerData.track.name}</p>
-                <p className={styles.artists}>{playerData.track.artists.join(', ')}</p>
+                {!isGame && <p className={styles.artists}>{playerData.track.artists.join(', ')}</p>}
               </div>
-              {p.showLike && supports('like') && (
+              {!isGame && p.showLike && supports('like') && (
                 <button
                   className={styles.like}
                   data-liked={playerData.track.liked === true}
@@ -190,8 +192,8 @@ const Player: React.FC = () => {
                 <LyricLine />
               </div>
             )}
-            {p.showProgress && <Progress className={styles.progress} showTimes={p.showTimes} />}
-            {p.showControls && (
+            {p.showProgress && !isGame && <Progress className={styles.progress} showTimes={p.showTimes} />}
+            {p.showControls && !isGame && (
               <div className={styles.controls}>
                 {supports('previous') && (
                   <button onMouseDown={actions.skipBackward} aria-label="Previous">

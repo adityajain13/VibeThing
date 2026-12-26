@@ -176,6 +176,9 @@ const FullscreenPlayer: React.FC = () => {
   const showPrev = show.skip && supports('previous')
   const showNext = show.skip && supports('next')
   const hasExtraButtons = showShuffle || showRepeat || showPrev || showNext
+  const canPlayPause = supports('play') || supports('pause')
+  // a PC game in place of music: just its name and cover
+  const isGame = playerData?.game === true
   const playButton = (
     <button
       className={styles.play}
@@ -217,7 +220,7 @@ const FullscreenPlayer: React.FC = () => {
             ))}
           </div>
         )}
-        {show.like && supports('like') && playerData ? (
+        {show.like && supports('like') && playerData && !isGame ? (
           <button
             className={styles.like}
             data-liked={playerData.track.liked === true}
@@ -244,16 +247,16 @@ const FullscreenPlayer: React.FC = () => {
               </div>
               <div className={styles.info} ref={infoRef}>
                 <p className={styles.title}>{playerData.track.name}</p>
-                {show.artist && <p className={styles.artist}>{playerData.track.artists.join(', ')}</p>}
-                {showAlbum && <p className={styles.album}>{playerData.track.album}</p>}
+                {!isGame && show.artist && <p className={styles.artist}>{playerData.track.artists.join(', ')}</p>}
+                {!isGame && showAlbum && <p className={styles.album}>{playerData.track.album}</p>}
                 {/* a lone play button sits beside the bar instead of taking a row of its own */}
-                {(show.progress || (show.controls && !hasExtraButtons)) && (
+                {!isGame && (show.progress || (show.controls && !hasExtraButtons && canPlayPause)) && (
                   <div className={styles.progressRow}>
-                    {show.controls && !hasExtraButtons && playButton}
+                    {show.controls && !hasExtraButtons && canPlayPause && playButton}
                     {show.progress && <Progress className={styles.progress} showTimes={show.times} timesBelow={timesBelow} />}
                   </div>
                 )}
-                {show.controls && hasExtraButtons && (
+                {!isGame && show.controls && hasExtraButtons && (
                   <div className={styles.controls}>
                     {/* only offer what the current player can actually do */}
                     {showShuffle && (

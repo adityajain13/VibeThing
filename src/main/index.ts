@@ -80,6 +80,7 @@ import {
 } from './lib/screensaver.js'
 
 import { playbackManager } from './lib/playback/playback.js'
+import { gameWatcher } from './lib/game.js'
 import { applyPatch, getPatches } from './lib/patches.js'
 import { serverManager } from './lib/server.js'
 import { migrateFromGlanceThing } from './lib/migrate.js'
@@ -198,6 +199,7 @@ app.on('ready', async () => {
     await serverManager.start().catch(err =>
       log(`Server failed to start: ${err}`, 'VibeThing', LogLevel.ERROR)
     )
+  gameWatcher.start()
 
   await setupIpcHandlers()
   await setupTray()

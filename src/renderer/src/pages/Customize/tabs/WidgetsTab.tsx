@@ -4,6 +4,7 @@ import Switch from '@/components/Switch/Switch.js'
 
 import type { WeatherLocation } from '@/types/Config.js'
 
+import Segmented from '../Segmented.js'
 import styles from '../Customize.module.css'
 
 interface CalendarSource {
@@ -168,6 +169,81 @@ const NotificationsCard: React.FC = () => {
             : `Couldn’t read notifications: ${status.error}`}
         </p>
       )}
+    </section>
+  )
+}
+
+const DEFAULT_GAME_IGNORE = 'Wallpaper Engine, Lossless Scaling, SteamVR, Steamworks Common Redistributables'
+
+const GameCard: React.FC = () => {
+  const [enabled, setEnabled] = useState(true)
+  const [override, setOverride] = useState<'always' | 'idle'>('always')
+  const [ignore, setIgnore] = useState(DEFAULT_GAME_IGNORE)
+  const [loaded, setLoaded] = useState(false)
+
+  useEffect(() => {
+    Promise.all([
+      window.api.getStorageValue('gameMode'),
+      window.api.getStorageValue('gameOverride'),
+      window.api.getStorageValue('gameIgnore')
+    ]).then(([m, o, i]) => {
+      setEnabled(m !== false)
+      setOverride(o === 'idle' ? 'idle' : 'always')
+      setIgnore(typeof i === 'string' ? i : DEFAULT_GAME_IGNORE)
+      setLoaded(true)
+    })
+  }, [])
+
+  if (!loaded) return null
+
+  return (
+    <section className={styles.card}>
+      <h3>
+        <span className="material-icons">sports_esports</span>Games
+      </h3>
+      <p className={styles.help}>
+        While you’re playing a game, Now playing shows the game instead of your music. Steam games are found
+        automatically, and so are other games Windows’ Game Bar recognises.
+      </p>
+      <div className={styles.field}>
+        <label>Show the game you’re playing</label>
+        <Switch
+          value={enabled}
+          onChange={v => {
+            setEnabled(v)
+            window.api.setStorageValue('gameMode', v)
+          }}
+        />
+      </div>
+      <div className={styles.dimmable} data-off={!enabled}>
+        <div className={styles.field}>
+          <label>When music is playing too</label>
+          <Segmented<'always' | 'idle'>
+            value={override}
+            options={[
+              { value: 'always', label: 'Show the game' },
+              { value: 'idle', label: 'Show the music' }
+            ]}
+            onChange={v => {
+              setOverride(v)
+              window.api.setStorageValue('gameOverride', v)
+            }}
+          />
+        </div>
+        <div className={styles.field}>
+          <label>
+            Never show
+            <small>Names or Steam app IDs, separated by commas</small>
+          </label>
+        </div>
+        <input
+          type="text"
+          className={styles.grow}
+          value={ignore}
+          onChange={e => setIgnore(e.target.value)}
+          onBlur={() => window.api.setStorageValue('gameIgnore', ignore.trim())}
+        />
+      </div>
     </section>
   )
 }
@@ -349,6 +425,8 @@ const WidgetsTab: React.FC = () => {
       <VlcCard />
 
       <NotificationsCard />
+
+      <GameCard />
 
       <section className={styles.card}>
         <h3>

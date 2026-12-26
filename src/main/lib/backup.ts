@@ -25,7 +25,10 @@ const EXPORTED_KEYS = [
   'installAutomatically',
   'launchOnStartup',
   'launchMinimized',
-  'notificationFilter'
+  'notificationFilter',
+  'gameMode',
+  'gameOverride',
+  'gameIgnore'
 ]
 
 const FORMAT = 'glancething-custom-settings'

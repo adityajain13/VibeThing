@@ -14,11 +14,41 @@ import {
 } from '../../types/Playback.js'
 import { log } from '../utils.js'
 import { getPlaybackHandlerConfig, setStorageValue } from '../storage.js'
+import { gameWatcher } from '../game.js'
 
 const handlers: BasePlaybackHandler[] = [spotify, native]
 
 class PlaybackManager extends (EventEmitter as new () => TypedEmitter<PlaybackHandlerEvents>) {
   private currentHandler: BasePlaybackHandler | null = null
+
+  constructor() {
+    super()
+    gameWatcher.on('change', () => {
+      this.refresh().catch(() => {})
+    })
+  }
+
+  /** While a game is running, show it in place of the music (or only when the music is paused) */
+  private withGame(data: PlaybackData): PlaybackData {
+    const game = gameWatcher.current
+    if (!game) return data
+    if (gameWatcher.override === 'idle' && data?.isPlaying) return data
+    return {
+      isPlaying: true,
+      volume: data?.volume ?? 50,
+      shuffle: false,
+      repeat: 'off',
+      track: {
+        id: `game:${game.key}`,
+        name: game.name,
+        artists: [],
+        album: '',
+        duration: { current: 0, total: 0 }
+      },
+      supportedActions: data?.supportedActions.includes('volume') ? ['image', 'volume'] : ['image'],
+      game: true
+    }
+  }
 
   private getHandler(name: string): BasePlaybackHandler {
     const handler = handlers.find(handler => handler.name === name)
@@ -42,7 +72,7 @@ class PlaybackManager extends (EventEmitter as new () => TypedEmitter<PlaybackHa
       return setStorageValue('playbackHandler', 'none')
     }
 
-    handler.on('playback', data => this.emit('playback', data))
+    handler.on('playback', data => this.emit('playback', this.withGame(data)))
     handler.on('open', () => this.emit('open', handlerName))
     handler.on('close', () => this.emit('close'))
     handler.on('error', error => this.emit('error', error))
@@ -56,13 +86,15 @@ class PlaybackManager extends (EventEmitter as new () => TypedEmitter<PlaybackHa
 
     this.emit(
       'playback',
-      await handler.getPlayback().catch(err => {
-        log(
-          `Failed to get initial playback status for ${handlerName}: ${err}`,
-          'Playback'
-        )
-        return null
-      })
+      this.withGame(
+        await handler.getPlayback().catch(err => {
+          log(
+            `Failed to get initial playback status for ${handlerName}: ${err}`,
+            'Playback'
+          )
+          return null
+        })
+      )
     )
 
     this.currentHandler = handler
@@ -83,14 +115,13 @@ class PlaybackManager extends (EventEmitter as new () => TypedEmitter<PlaybackHa
 
   async cleanup() {
     if (!this.currentHandler) return
-    this.emit('playback', null)
+    this.emit('playback', this.withGame(null))
     await this.currentHandler.cleanup()
     this.currentHandler = null
   }
 
   async getPlayback(): Promise<PlaybackData> {
-    if (!this.currentHandler) return null
-    return this.currentHandler.getPlayback()
+    return this.withGame(this.currentHandler ? await this.currentHandler.getPlayback() : null)
   }
 
   async play(): Promise<void> {
@@ -129,6 +160,7 @@ class PlaybackManager extends (EventEmitter as new () => TypedEmitter<PlaybackHa
   }
 
   async getImage(): Promise<Buffer | null> {
+    if (gameWatcher.current && (await this.getPlayback())?.game) return gameWatcher.getImage()
     if (!this.currentHandler) return null
     return this.currentHandler.getImage()
   }
@@ -150,8 +182,7 @@ class PlaybackManager extends (EventEmitter as new () => TypedEmitter<PlaybackHa
 
   /** Re-emit current playback state, e.g. after a change the source won't report */
   async refresh(): Promise<void> {
-    if (!this.currentHandler) return
-    this.emit('playback', await this.currentHandler.getPlayback())
+    this.emit('playback', this.withGame(this.currentHandler ? await this.currentHandler.getPlayback() : null))
   }
 }
 

@@ -171,7 +171,8 @@ const MediaContextProvider = ({ children }: { children: React.ReactNode }) => {
         setLyrics(null)
         imageTries.current = { count: 1, at: Date.now() }
         send({ type: 'playback', action: 'image' })
-        send({ type: 'lyrics' })
+        // a game has no lyrics to look up
+        if (!next.game) send({ type: 'lyrics' })
       }
     }
 

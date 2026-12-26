@@ -31,6 +31,8 @@ export type PlaybackData = {
     }
   }
   supportedActions: Action[]
+  /** A PC game is shown instead of music */
+  game?: boolean
 } | null
 
 export type PlaybackHandlerEvents = {

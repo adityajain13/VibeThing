@@ -30,6 +30,8 @@ export interface PlaybackData {
     }
   }
   supportedActions: Action[]
+  /** A PC game is shown instead of music */
+  game?: boolean
 }
 
 export interface QueueItem {
