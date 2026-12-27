@@ -1,8 +1,16 @@
 name: Build VibeThing
 
-# Run by hand from the Actions tab; the Windows builds are kept as workflow artifacts
+# Builds the Windows installer and portable zip, and puts both on a draft
+# release for the version in package.json, ready to publish.
+# Runs when the version changes on main, or by hand from the Actions tab.
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [package.json]
+
+permissions:
+  contents: write
 
 jobs:
   build-windows:
@@ -30,3 +38,25 @@ jobs:
           path: |
             ./dist/VibeThing-*-setup.exe
             ./dist/VibeThing-*-win-x64.zip
+
+      - name: Attach to a draft release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          TAG="v$VERSION"
+          NOTES=".github/release-notes/$VERSION.md"
+          [ -f "$NOTES" ] || { echo "Release notes go here." > notes.tmp; NOTES=notes.tmp; }
+
+          DRAFT=$(gh release view "$TAG" --json isDraft -q .isDraft 2>/dev/null || echo missing)
+          if [ "$DRAFT" = "false" ]; then
+            echo "$TAG is already published, leaving it alone"
+            exit 0
+          fi
+          if [ "$DRAFT" = "missing" ]; then
+            gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "VibeThing $VERSION" --notes-file "$NOTES"
+          else
+            gh release edit "$TAG" --target "$GITHUB_SHA" --notes-file "$NOTES"
+          fi
+          gh release upload "$TAG" "dist/VibeThing-$VERSION-setup.exe" "dist/VibeThing-$VERSION-win-x64.zip" --clobber
