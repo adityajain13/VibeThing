@@ -119,6 +119,16 @@ jobs:
             return (@($hits).Count -gt 0)
           }
 
+          function Show-Leftovers([string]$dir) {
+            Write-Host "Left in ${dir}:"
+            Get-ChildItem $dir -Recurse -Force -ErrorAction SilentlyContinue | Select-Object -First 40 | ForEach-Object { Write-Host "  $($_.FullName)" }
+            Write-Host 'Still running:'
+            Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'vibe|adb|uninst|powershell' } | ForEach-Object { Write-Host "  $($_.ProcessId) $($_.CommandLine)" }
+            $why = Join-Path $env:TEMP 'vibething-setup-error.txt'
+            if (Test-Path $why) { Write-Host "Reason: $(Get-Content $why -Raw)" }
+            try { Remove-Item $dir -Recurse -Force -ErrorAction Stop; Write-Host 'Deleting it by hand works' } catch { Write-Host "By hand: $_" }
+          }
+
           Write-Host "1. The published 0.0.33, silently"
           $old = Join-Path $env:RUNNER_TEMP 'VibeThing-0.0.33-setup.exe'
           Invoke-WebRequest -Uri 'https://github.com/adityajain13/VibeThing/releases/download/v0.0.33/VibeThing-0.0.33-setup.exe' -OutFile $old
@@ -153,7 +163,7 @@ jobs:
           Write-Host "3. Uninstall, which keeps the settings"
           $p = Invoke-Exe "$local\Uninstall VibeThing.exe" @('/S')
           if ($p.ExitCode -ne 0) { throw "The uninstaller exited with $($p.ExitCode)" }
-          if (-not (Wait-Until { -not (Test-Path $local) } 60)) { throw "The folder is still there: $local" }
+          if (-not (Wait-Until { -not (Test-Path $local) } 60)) { Show-Leftovers $local; throw "The folder is still there: $local" }
           if (@(Get-Entries).Count -ne 0) { throw 'Windows still lists VibeThing' }
           if (Test-RunPointsTo $local) { throw 'A start-with-Windows entry still points at VibeThing' }
           if (-not (Test-Path $marker)) { throw 'An uninstall without the settings box deleted the settings' }
@@ -165,7 +175,7 @@ jobs:
           if (-not (Test-Path "$program\Uninstall VibeThing.exe")) { throw "No uninstaller in $program" }
           $p = Invoke-Exe "$program\Uninstall VibeThing.exe" @('/S')
           if ($p.ExitCode -ne 0) { throw "The Program Files uninstaller exited with $($p.ExitCode)" }
-          if (-not (Wait-Until { -not (Test-Path $program) } 60)) { throw "The folder is still there: $program" }
+          if (-not (Wait-Until { -not (Test-Path $program) } 60)) { Show-Leftovers $program; throw "The folder is still there: $program" }
           if (-not (Test-Path $marker)) { throw 'The settings were deleted by the Program Files uninstall' }
           Write-Host "All install, update and uninstall checks passed."
 

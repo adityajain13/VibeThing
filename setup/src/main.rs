@@ -193,9 +193,8 @@ async fn uninstall(delete_settings: bool) -> Result<(), String> {
 
 fn take_away(folder: &Path, delete_settings: bool) -> Result<(), String> {
     system::stop_app();
-    if delete_settings {
-        system::stop_adb_in(&system::settings_folder());
-    }
+    // adb outlives the app. It locks the settings, and also the app's folder when it was started there.
+    system::stop_adb_in(&system::settings_folder());
     let ours = [files::APP_EXE, files::REMOVER_EXE, files::LIST];
     if ours.iter().any(|name| folder.join(name).exists()) {
         take_out(folder)?;
@@ -239,6 +238,8 @@ fn code(done: Result<(), String>) -> i32 {
     match done {
         Ok(()) => 0,
         Err(why) => {
+            // Nobody sees a silent run fail, so the reason is kept in temp.
+            let _ = fs::write(std::env::temp_dir().join("vibething-setup-error.txt"), &why);
             eprintln!("{why}");
             1
         }
