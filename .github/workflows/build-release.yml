@@ -56,6 +56,19 @@ jobs:
         working-directory: setup
         run: cargo test --release
 
+      - name: Check the packed app has its music addon and client
+        shell: pwsh
+        run: |
+          $app = (Get-ChildItem dist -Directory -Filter 'win*unpacked' | Select-Object -First 1).FullName
+          $env:ELECTRON_RUN_AS_NODE = '1'
+          $code = "const m=require(process.argv[1]+'/resources/app.asar/node_modules/node-nowplaying-win32-x64-msvc');if(typeof m.NowPlaying!=='function')process.exit(3);console.log('music addon loads')"
+          $out = & "$app\VibeThing.exe" -e $code $app | Out-String
+          Write-Host $out
+          if ($out -notmatch 'music addon loads') { throw 'The music addon is missing or does not load' }
+          foreach ($f in 'client/index.html', 'app-update.yml', 'app.asar.unpacked/resources/common/usb/vibething-usb.sh', 'app.asar.unpacked/resources/stable/tray-dark.ico') {
+            if (-not (Test-Path "$app/resources/$f")) { throw "Missing: $f" }
+          }
+
       - name: Pack the app folder for the installer
         shell: bash
         run: cargo run --release --manifest-path setup/pack/Cargo.toml -- dist/win-unpacked dist/app.tar.zst
