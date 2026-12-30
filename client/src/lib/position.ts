@@ -2,7 +2,7 @@ import { useContext, useEffect, useState } from 'react'
 
 import { MediaContext } from '@/contexts/MediaContext.tsx'
 
-import type { Lyrics, PlaybackData } from '@/types/Playback.js'
+import type { Lyrics, PlaybackData } from '@/types/Playback.ts'
 
 export function currentPosition(data: PlaybackData | null, anchor: number): number {
   if (!data) return 0

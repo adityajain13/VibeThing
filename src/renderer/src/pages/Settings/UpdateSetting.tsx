@@ -81,7 +81,7 @@ const UpdateSetting: React.FC = () => {
           }}
         />
       </Field>
-      <Field label="Updates" description={{message ? <StatusLine tone={toneFor(update)}>{message}</StatusLine> : null}}>
+      <Field label="Updates" description={message ? <StatusLine tone={toneFor(update)}>{message}</StatusLine> : undefined}>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
           <Button disabled={busy || ready} icon="refresh" onClick={() => window.api.checkUpdate()}>
             Check for updates

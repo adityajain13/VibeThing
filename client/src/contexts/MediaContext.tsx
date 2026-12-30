@@ -6,7 +6,7 @@ import { send, useLink, useMessage } from '@/lib/link.ts'
 import { currentPosition } from '@/lib/position.ts'
 import { applyAccent, extractAccent, FALLBACK_ACCENT, hexToRgb } from '@/lib/accent.ts'
 
-import { Action, Lyrics, PlaybackData, QueueItem, RepeatMode } from '@/types/Playback.js'
+import { Action, Lyrics, PlaybackData, QueueItem, RepeatMode } from '@/types/Playback.ts'
 
 interface MediaContextProps {
   image: string | null

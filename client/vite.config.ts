@@ -1,29 +1,16 @@
-import { defineConfig } from 'vite'
+import { readFileSync } from 'fs'
 import { resolve } from 'path'
-import fs from 'fs/promises'
-
-import react from '@vitejs/plugin-react'
 import legacy from '@vitejs/plugin-legacy'
+import react from '@vitejs/plugin-react'
+import { defineConfig } from 'vite'
 
-const pkg = JSON.parse(await fs.readFile('./package.json', 'utf8'))
+const { version } = JSON.parse(readFileSync('package.json', 'utf8'))
 
-// https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [
-    react(),
-    legacy({
-      targets: ['Chrome 69'],
-      renderModernChunks: false
-    })
-  ],
   // the device opens the page from this folder as a file:// address
   base: '/usr/share/qt-superbird-app/webapp/',
-  resolve: {
-    alias: {
-      '@': resolve('src')
-    }
-  },
-  define: {
-    __VERSION__: JSON.stringify(pkg.version)
-  }
+  // the CarThing's browser is Chrome 69 and cannot load modules from a file
+  plugins: [react(), legacy({ targets: ['Chrome 69'], renderModernChunks: false })],
+  resolve: { alias: { '@': resolve('src') } },
+  define: { __VERSION__: JSON.stringify(version) }
 })
