@@ -65,4 +65,6 @@ The CarThing interface is in `client/`. Run `npm run dev` there to work on it in
 - The [Thing Labs community](https://discord.gg/car-thing-hax-community-1042954149786046604) for keeping the CarThing alive.
 - Lyrics from [LRCLIB](https://lrclib.net), weather from [Open-Meteo](https://open-meteo.com).
 
+VibeThing is made by [Aditya Jain](https://github.com/adityajain13).
+
 MIT licensed.
