@@ -72,6 +72,11 @@ mod win {
             .join(NAME)
     }
 
+    /// Where the old NSIS installer always put the app. The person could not choose.
+    pub fn old_folder() -> Option<PathBuf> {
+        Some(env_folder("LOCALAPPDATA")?.join("Programs").join(NAME))
+    }
+
     /// The app's settings, logs and pictures. Only ever this exact folder is deleted.
     pub fn settings_folder() -> PathBuf {
         env_folder("APPDATA").unwrap_or_default().join(NAME)
@@ -543,6 +548,9 @@ mod other {
     }
     pub fn settings_folder() -> PathBuf {
         PathBuf::new()
+    }
+    pub fn old_folder() -> Option<PathBuf> {
+        None
     }
     pub fn installed_in() -> Option<Install> {
         None

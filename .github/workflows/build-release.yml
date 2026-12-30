@@ -129,16 +129,20 @@ jobs:
             try { Remove-Item $dir -Recurse -Force -ErrorAction Stop; Write-Host 'Deleting it by hand works' } catch { Write-Host "By hand: $_" }
           }
 
+          # the old installer crashes now and then, so it gets five tries
+          function Install-Old {
+            foreach ($try in 1..5) {
+              $p = Invoke-Exe $old @('/S')
+              if ($p.ExitCode -eq 0) { return }
+              Write-Host "Try ${try}: the old installer exited with $($p.ExitCode)"
+            }
+            throw 'The old installer failed five times'
+          }
+
           Write-Host "1. The published 0.0.33, silently"
           $old = Join-Path $env:RUNNER_TEMP 'VibeThing-0.0.33-setup.exe'
           Invoke-WebRequest -Uri 'https://github.com/adityajain13/VibeThing/releases/download/v0.0.33/VibeThing-0.0.33-setup.exe' -OutFile $old
-          # the old installer crashes now and then, so it gets three tries
-          foreach ($try in 1..3) {
-            $p = Invoke-Exe $old @('/S')
-            if ($p.ExitCode -eq 0) { break }
-            Write-Host "Try ${try}: the old installer exited with $($p.ExitCode)"
-          }
-          if ($p.ExitCode -ne 0) { throw 'The old installer failed three times' }
+          Install-Old
           if (-not (Test-Path "$local\VibeThing.exe")) { Get-ChildItem "$env:LOCALAPPDATA\Programs"; throw 'The old version did not install' }
           if (-not (Test-Path "$local\Uninstall VibeThing.exe")) { throw 'The old version left no uninstaller' }
           New-Item -ItemType Directory -Force $settings | Out-Null
@@ -177,6 +181,16 @@ jobs:
           if ($p.ExitCode -ne 0) { throw "The Program Files uninstaller exited with $($p.ExitCode)" }
           if (-not (Wait-Until { -not (Test-Path $program) } 60)) { Show-Leftovers $program; throw "The folder is still there: $program" }
           if (-not (Test-Path $marker)) { throw 'The settings were deleted by the Program Files uninstall' }
+
+          Write-Host "5. The published 0.0.33 again, moved to Program Files"
+          Install-Old
+          $p = Invoke-Exe $setup @('/S', "/D=$program")
+          if ($p.ExitCode -ne 0) { throw "The move exited with $($p.ExitCode)" }
+          if (-not (Test-Path "$program\VibeThing.exe")) { throw "VibeThing.exe is not in $program" }
+          if (Test-Path $local) { Show-Leftovers $local; throw 'The old copy is still there after the move' }
+          $entries = @(Get-Entries)
+          if ($entries.Count -ne 1) { throw "Windows lists $($entries.Count) VibeThing entries after the move, not one" }
+          if (-not (Test-Path $marker)) { throw 'The settings were deleted by the move' }
           Write-Host "All install, update and uninstall checks passed."
 
       - name: Upload artifact

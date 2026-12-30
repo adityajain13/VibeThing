@@ -153,22 +153,19 @@ fn put_in_place(choices: &Choices, before: Option<&Install>) -> Result<(), Strin
     Ok(())
 }
 
-/// Runs the old NSIS uninstaller silently, in place, and waits for it. Nothing of the new copy is
-/// put in place until this has finished. It can crash now and then, so it gets three tries, and
-/// after that the new copy goes in anyway: files left behind are only untidy.
+/// Takes out a copy the old NSIS installer made. It always used one folder of its own, which its
+/// uninstaller deletes whole, but that uninstaller can crash and leave files behind. So that exact
+/// folder is deleted here. A copy anywhere else is left to its own uninstaller.
 fn remove_old_copy(old: &Install) {
-    if let Some(uninstaller) = old.uninstaller.as_ref().filter(|u| u.exists()) {
+    if system::old_folder().is_some_and(|f| files::same_folder(&f, &old.folder)) {
+        files::delete_whole(&old.folder);
+    } else if let Some(uninstaller) = old.uninstaller.as_ref().filter(|u| u.exists()) {
         let args = [
             "/S".to_string(),
             "--updated".to_string(),
             format!("_?={}", old.folder.display()),
         ];
-        for _ in 0..3 {
-            if system::run_exit(uninstaller, &args).unwrap_or(false) || !uninstaller.exists() {
-                break;
-            }
-            std::thread::sleep(std::time::Duration::from_secs(1));
-        }
+        let _ = system::run_exit(uninstaller, &args);
     }
     if let Some(key) = &old.old_key {
         system::forget_key(key);

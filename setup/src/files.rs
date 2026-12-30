@@ -278,6 +278,14 @@ pub fn clear(folder: &Path) -> Result<(), String> {
     Ok(())
 }
 
+/// Deletes a folder with everything in it. Only for the old installer's own folder. What stays
+/// behind is only untidy, so a failure is not reported.
+pub fn delete_whole(folder: &Path) {
+    if fs::symlink_metadata(folder).is_ok_and(|m| m.is_dir() && !is_link(&m)) {
+        let _ = patiently(|| fs::remove_dir_all(folder));
+    }
+}
+
 /// The folders the named files were in, deepest first. Each one goes only when it is empty now.
 fn remove_empty_folders(folder: &Path, names: &[String]) {
     let mut dirs: Vec<PathBuf> = names
