@@ -1,7 +1,7 @@
 {
   "name": "vibething",
   "productName": "VibeThing",
-  "version": "0.0.33",
+  "version": "0.0.34",
   "description": "VibeThing desktop app (a customised fork of GlanceThing)",
   "main": "./out/main/index.js",
   "author": "AdiJ13",
@@ -9,13 +9,14 @@
   "scripts": {
     "lint": "eslint . --ext .js,.jsx,.cjs,.mjs,.ts,.tsx,.cts,.mts --fix",
     "format": "prettier --write .",
+    "test": "vitest run",
     "start": "electron-vite preview",
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "postinstall": "electron-builder install-app-deps",
     "build:unpack": "npm run build && electron-builder --dir",
     "build:client": "npm --prefix client ci && npm --prefix client run build",
-    "build:win": "npm run build:client && npm run build && electron-builder --win nsis zip --x64",
+    "build:win": "npm run build:client && npm run build && electron-builder --win nsis zip --x64 --publish never",
     "build:mac": "npm run build && electron-builder --mac",
     "build:linux": "npm run build && electron-builder --linux"
   },
@@ -56,7 +57,8 @@
     "react-dom": "^19.2.4",
     "typed-emitter": "^2.1.0",
     "typescript": "^5.9.3",
-    "vite": "^7.3.1"
+    "vite": "^7.3.1",
+    "vitest": "^5.1.2"
   },
   "optionalDependencies": {
     "node-nowplaying-darwin-universal": "0.1.0",

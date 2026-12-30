@@ -26,7 +26,7 @@ type GameEvents = {
   change: () => void
 }
 
-interface GameResponse {
+export interface GameResponse {
   ok: boolean
   steamPath?: string
   steam?: { id: string; name: string }[]
@@ -38,14 +38,14 @@ const DEFAULT_IGNORE =
   'Wallpaper Engine, Lossless Scaling, SteamVR, Steamworks Common Redistributables'
 const POLL_MS = 5000
 
-function splitList(value: string): string[] {
+export function splitList(value: string): string[] {
   return value
     .split(',')
     .map(s => s.trim().toLowerCase())
     .filter(Boolean)
 }
 
-function pickGame(res: GameResponse, ignore: string[]): CurrentGame | null {
+export function pickGame(res: GameResponse, ignore: string[]): CurrentGame | null {
   for (const app of res.steam ?? []) {
     const name = app.name.toLowerCase()
     if (ignore.includes(name) || ignore.includes(app.id.toLowerCase())) continue
@@ -54,7 +54,7 @@ function pickGame(res: GameResponse, ignore: string[]): CurrentGame | null {
 
   for (const proc of res.others ?? []) {
     const name = proc.name.toLowerCase()
-    const exe = path.basename(proc.path).toLowerCase()
+    const exe = path.win32.basename(proc.path).toLowerCase()
     const exeNoExt = exe.replace(/\.exe$/, '')
     const full = proc.path.toLowerCase().replace(/\//g, '\\')
     // Steam games are handled above, so an ignored one must not come back here

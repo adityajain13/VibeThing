@@ -37,6 +37,14 @@ export function publish(topic: string, data: unknown) {
   }
 }
 
+/** True when a connected, signed-in client is subscribed to the topic */
+export function hasSubscribers(topic: string): boolean {
+  for (const ws of clients) {
+    if (ws.authenticated && ws.readyState === WebSocket.OPEN && ws.subscriptions?.has(topic)) return true
+  }
+  return false
+}
+
 async function reconcile() {
   const wanted = new Set<string>()
   for (const ws of clients) {

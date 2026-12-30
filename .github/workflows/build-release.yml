@@ -28,8 +28,29 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Run the tests
+        run: npm test
+
       - name: Build the client and the app
         run: npm run build:win
+
+      # a clean Windows machine: install silently, start the app, check it stays up
+      - name: Install and start it
+        shell: pwsh
+        run: |
+          $setup = Get-Item dist/VibeThing-*-setup.exe
+          Start-Process $setup.FullName -ArgumentList '/S' -Wait
+          $dir = "$env:LOCALAPPDATA\Programs\VibeThing"
+          if (-not (Test-Path "$dir\VibeThing.exe")) { Get-ChildItem "$env:LOCALAPPDATA\Programs"; throw 'VibeThing.exe was not installed' }
+          if (-not (Test-Path "$dir\Uninstall VibeThing.exe")) { throw 'No uninstaller, so auto-update would treat this as a portable copy' }
+          Get-Process VibeThing -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Process "$dir\VibeThing.exe"
+          Start-Sleep 45
+          $log = Get-ChildItem $env:APPDATA -Recurse -Filter vibething.log -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($log) { Get-Content $log.FullName -Tail 60 } else { Write-Host 'No log file found' }
+          if (-not (Get-Process VibeThing -ErrorAction SilentlyContinue)) { throw 'VibeThing is not running 45 seconds after starting' }
+          if (-not $log) { throw 'VibeThing started but wrote no log' }
+          Get-Process VibeThing | Stop-Process -Force
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
@@ -37,7 +58,9 @@ jobs:
           name: vibething-windows-${{ github.sha }}
           path: |
             ./dist/VibeThing-*-setup.exe
+            ./dist/VibeThing-*-setup.exe.blockmap
             ./dist/VibeThing-*-win-x64.zip
+            ./dist/latest.yml
 
       - name: Attach to a draft release
         shell: bash
@@ -59,4 +82,4 @@ jobs:
           else
             gh release edit "$TAG" --target "$GITHUB_SHA" --notes-file "$NOTES"
           fi
-          gh release upload "$TAG" "dist/VibeThing-$VERSION-setup.exe" "dist/VibeThing-$VERSION-win-x64.zip" --clobber
+          gh release upload "$TAG" "dist/VibeThing-$VERSION-setup.exe" "dist/VibeThing-$VERSION-setup.exe.blockmap" "dist/VibeThing-$VERSION-win-x64.zip" dist/latest.yml --clobber

@@ -13,6 +13,8 @@ Windows only.
 1. Grab the installer (`VibeThing-<version>-setup.exe`) or the portable zip from [Releases](../../releases/).
 2. Run it. The setup guide flashes the CarThing if it needs it, connects it, and asks for a music source.
 
+Windows shows a blue "Windows protected your PC" box because VibeThing isn't code-signed. Click More info, then Run anyway. Windows shows the same box for any unsigned app, and you can read or build the source yourself. The installed version updates itself; the portable zip tells you when there is a new one.
+
 Close GlanceThing first if you have it running; only one app can talk to the CarThing at a time. Your GlanceThing settings are copied over on first launch.
 
 **VLC:** VLC 3 doesn't report playback to Windows. Install [vlc-win10smtc](https://github.com/spmn/vlc-win10smtc), or enable VLC's web interface and put its password in Customize → Widget data → VLC.

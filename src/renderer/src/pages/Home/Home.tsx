@@ -8,6 +8,7 @@ import icon from '@/assets/icon.png'
 import iconNightly from '@/assets/icon-nightly.png'
 
 import Customize from '@/pages/Customize/Customize.js'
+import UpdateBanner from '@/components/UpdateBanner/UpdateBanner.js'
 
 import styles from './Home.module.css'
 import { ChannelContext } from '@/contexts/ChannelContext.js'
@@ -82,77 +83,89 @@ const Home: React.FC = () => {
     updateHasCustomClient()
   }, [devMode])
 
+  // the banner stays in the same place in both layouts, so dismissing it
+  // holds even when the CarThing state changes
   // ready means there's nothing to report: go straight to the settings
   if (carThingState === CarThingState.Ready && !needsPlaybackSetup)
-    return <Customize embedded />
+    return (
+      <div className={styles.page}>
+        <UpdateBanner />
+        <div className={styles.embedded}>
+          <Customize embedded />
+        </div>
+      </div>
+    )
 
   return (
-    <div className={styles.home}>
-      <img src={channel === 'nightly' ? iconNightly : icon} alt="" />
-      <h1>VibeThing{channel === 'nightly' ? ' Nightly' : ''}</h1>
-      <div className={styles.status}>
-        {carThingState === CarThingState.NotFound ? (
-          <>
+    <div className={styles.page}>
+      <UpdateBanner />
+      <div className={styles.home}>
+        <img src={channel === 'nightly' ? iconNightly : icon} alt="" />
+        <h1>VibeThing{channel === 'nightly' ? ' Nightly' : ''}</h1>
+        <div className={styles.status}>
+          {carThingState === CarThingState.NotFound ? (
+            <>
+              <p>
+                CarThing not found. Please reconnect it to your computer, or
+                run setup again.
+              </p>
+              <button onClick={() => navigate('/setup')}>
+                Setup <span className="material-icons">arrow_forward</span>
+              </button>
+            </>
+          ) : carThingState === CarThingState.NotInstalled ? (
+            <>
+              <p>CarThing found, but the app is not installed.</p>
+              <button onClick={() => navigate('/setup')}>
+                Setup <span className="material-icons">arrow_forward</span>
+              </button>
+            </>
+          ) : carThingState === CarThingState.Installing ? (
             <p>
-              CarThing not found. Please reconnect it to your computer, or
-              run setup again.
+              CarThing found, but the app is not installed. Installing...
             </p>
-            <button onClick={() => navigate('/setup')}>
-              Setup <span className="material-icons">arrow_forward</span>
+          ) : carThingState === CarThingState.Ready ? (
+            <>
+              <p>CarThing is ready!</p>
+              <button onClick={() => setModalOpen('customize', true)}>
+                Customize screens & buttons{' '}
+                <span className="material-icons">dashboard_customize</span>
+              </button>
+            </>
+          ) : (
+            <p>Checking for CarThing...</p>
+          )}
+          {carThingState !== CarThingState.Ready && (
+            <button className={styles.secondary} onClick={() => setModalOpen('customize', true)}>
+              Customize anyway
             </button>
-          </>
-        ) : carThingState === CarThingState.NotInstalled ? (
-          <>
-            <p>CarThing found, but the app is not installed.</p>
-            <button onClick={() => navigate('/setup')}>
-              Setup <span className="material-icons">arrow_forward</span>
+          )}
+        </div>
+        {needsPlaybackSetup && carThingState === CarThingState.Ready ? (
+          <div className={styles.notice}>
+            <p>You have not set up a playback handler yet!</p>
+            <button onClick={() => navigate('/setup?step=3')}>
+              Set up now
             </button>
-          </>
-        ) : carThingState === CarThingState.Installing ? (
-          <p>
-            CarThing found, but the app is not installed. Installing...
-          </p>
-        ) : carThingState === CarThingState.Ready ? (
-          <>
-            <p>CarThing is ready!</p>
-            <button onClick={() => setModalOpen('customize', true)}>
-              Customize screens & buttons{' '}
-              <span className="material-icons">dashboard_customize</span>
+          </div>
+        ) : null}
+        {devMode && hasCustomClient ? (
+          <div className={styles.notice} data-type="warning">
+            <p>
+              <span className="material-icons">warning</span>
+              You have a custom client installed!
+            </p>
+            <button
+              data-type="danger"
+              onClick={() =>
+                window.api.removeCustomClient().then(updateHasCustomClient)
+              }
+            >
+              Remove
             </button>
-          </>
-        ) : (
-          <p>Checking for CarThing...</p>
-        )}
-        {carThingState !== CarThingState.Ready && (
-          <button className={styles.secondary} onClick={() => setModalOpen('customize', true)}>
-            Customize anyway
-          </button>
-        )}
+          </div>
+        ) : null}
       </div>
-      {needsPlaybackSetup && carThingState === CarThingState.Ready ? (
-        <div className={styles.notice}>
-          <p>You have not set up a playback handler yet!</p>
-          <button onClick={() => navigate('/setup?step=3')}>
-            Set up now
-          </button>
-        </div>
-      ) : null}
-      {devMode && hasCustomClient ? (
-        <div className={styles.notice} data-type="warning">
-          <p>
-            <span className="material-icons">warning</span>
-            You have a custom client installed!
-          </p>
-          <button
-            data-type="danger"
-            onClick={() =>
-              window.api.removeCustomClient().then(updateHasCustomClient)
-            }
-          >
-            Remove
-          </button>
-        </div>
-      ) : null}
     </div>
   )
 }

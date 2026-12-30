@@ -5,6 +5,7 @@ import { ModalContext } from '@/contexts/ModalContext.js'
 
 import Loader from '@/components/Loader/Loader.js'
 import Switch from '@/components/Switch/Switch.js'
+import { useUpdateState, type UpdateState } from '@/hooks/useUpdateState.js'
 
 import styles from './Settings.module.css'
 
@@ -291,6 +292,7 @@ const GeneralTab: React.FC = () => {
           description="Run the playback setup again to change how playback is handled."
           onClick={() => navigate('/setup?step=3')}
         />
+        <UpdateSetting />
         <BackupSetting />
         <div className={styles.buttonSetting}>
           <div className={styles.text}>
@@ -306,6 +308,84 @@ const GeneralTab: React.FC = () => {
         </div>
       </div>
     )
+  )
+}
+
+function updateMessage(s: UpdateState, currentVersion: string | null): string {
+  switch (s.status) {
+    case 'checking':
+      return 'Checking for updates...'
+    case 'current':
+      return currentVersion
+        ? `You have the latest version (${currentVersion})`
+        : 'You have the latest version'
+    case 'downloading':
+      return `Downloading ${s.version} (${s.percent ?? 0}%)`
+    case 'ready':
+      return `Version ${s.version} is ready. Restart to finish.`
+    case 'available':
+      return `Version ${s.version} is available`
+    case 'error':
+      return `Could not check for updates: ${s.error ?? 'unknown error'}`
+    default:
+      return ''
+  }
+}
+
+/** An installed copy downloads and installs updates itself; a portable copy only says where to get them */
+const UpdateSetting: React.FC = () => {
+  const update = useUpdateState()
+  const [autoUpdate, setAutoUpdate] = useState<boolean | null>(null)
+  const [currentVersion, setCurrentVersion] = useState<string | null>(null)
+
+  useEffect(() => {
+    // on by default: only an explicit false turns automatic checks off
+    window.api.getStorageValue('autoUpdate').then(value => setAutoUpdate(value !== false))
+    window.api.getVersion().then(setCurrentVersion)
+  }, [])
+
+  if (!update || autoUpdate === null) return null
+
+  const busy = update.status === 'checking' || update.status === 'downloading'
+  const ready = update.status === 'ready'
+  const available = update.status === 'available'
+  const message = updateMessage(update, currentVersion)
+
+  return (
+    <div className={styles.updates}>
+      <p className={styles.groupTitle}>Updates</p>
+      <ToggleSetting
+        label={update.canInstall ? 'Install updates automatically' : 'Check for updates automatically'}
+        description={
+          update.canInstall
+            ? 'Downloads new versions in the background and installs them when VibeThing restarts.'
+            : 'Checks for new versions in the background and tells you when one is available.'
+        }
+        defaultValue={autoUpdate}
+        onChange={value => window.api.setStorageValue('autoUpdate', value)}
+      />
+      <div className={styles.updateRow} data-type={update.status === 'error' ? 'error' : undefined}>
+        <p className={styles.updateMessage}>{message}</p>
+        <div className={styles.updateActions}>
+          <button disabled={busy || ready} onClick={() => window.api.checkUpdate()}>
+            <span className="material-icons">refresh</span>
+            Check for updates
+          </button>
+          {ready && (
+            <button onClick={() => window.api.installUpdate()}>
+              <span className="material-icons">restart_alt</span>
+              Restart now
+            </button>
+          )}
+          {available && (
+            <button onClick={() => window.api.openUpdatePage()}>
+              <span className="material-icons">open_in_new</span>
+              Get it
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
   )
 }
 

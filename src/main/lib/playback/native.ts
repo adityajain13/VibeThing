@@ -1,5 +1,5 @@
-import crypto from 'crypto'
 import { BasePlaybackHandler } from './BasePlaybackHandler.js'
+import { StaleCoverGuard } from './staleCover.js'
 import { log, LogLevel } from '../utils.js'
 import { windowsHelper } from '../windowsHelper.js'
 import {
@@ -213,6 +213,21 @@ interface WindowsTimeline {
 }
 
 const norm = (t: string | undefined) => (t ?? '').trim().toLowerCase()
+
+/** VLC's icon from the installed vlc.exe, kept once it has been found */
+let vlcIconCache: Buffer | null = null
+let vlcIconMissAt = 0
+async function vlcLogo(): Promise<Buffer | null> {
+  if (vlcIconCache) return vlcIconCache
+  if (!windowsHelper.supported || Date.now() - vlcIconMissAt < 60000) return null
+  const res = await windowsHelper.call<{ ok: boolean; icon?: string | null }>('vlcicon')
+  if (!res?.ok || !res.icon) {
+    vlcIconMissAt = Date.now()
+    return null
+  }
+  vlcIconCache = Buffer.from(res.icon, 'base64')
+  return vlcIconCache
+}
 
 class NativeHandler extends BasePlaybackHandler {
   name: string = 'native'
@@ -476,32 +491,24 @@ class NativeHandler extends BasePlaybackHandler {
   }
 
   async getImage(): Promise<Buffer | null> {
-    if (this.vlcActive) return vlcArt(this.vlc)
+    if (this.vlcActive) return (await vlcArt(this.vlc)) ?? (await vlcLogo())
     const image =
       (await this.windowsImage().catch(() => null)) ??
       (await this.addonImage().catch(err => {
         log(`Couldn't load cover: ${err}`, 'Native', LogLevel.WARN)
         return null
       }))
-    return this.dropStaleCover(image)
+    const cover = this.dropStaleCover(image)
+    if (cover) return cover
+    // no cover for VLC playing a local file: show VLC's own icon instead (not a cover, so not checked for staleness)
+    if (/vlc/i.test(this.sourceApp ?? '')) return vlcLogo()
+    return null
   }
 
-  /**
-   * Some sites (Floatplane) never give the browser a cover, so the browser keeps
-   * showing the previous video's. In a browser, a new title with the exact same
-   * cover as the last title means it's stale: show no cover rather than the wrong one.
-   */
   private sourceApp: string | null = null
-  private lastCover: { title: string; hash: string } | null = null
+  private coverGuard = new StaleCoverGuard()
   private dropStaleCover(image: Buffer | null): Buffer | null {
-    const title = this.current?.trackName ?? ''
-    if (!image) return null
-    const hash = crypto.createHash('sha1').update(image).digest('hex')
-    const prev = this.lastCover
-    const inBrowser = /firefox|chrome|msedge|opera|brave|vivaldi|^308046B0AF4A39CB$/i.test(this.sourceApp ?? '')
-    if (inBrowser && prev && prev.title !== title && prev.hash === hash) return null
-    if (!prev || prev.title !== title || prev.hash !== hash) this.lastCover = { title, hash }
-    return image
+    return this.coverGuard.filter(image, this.current?.trackName ?? '', this.sourceApp)
   }
 
   private async addonImage(): Promise<Buffer | null> {

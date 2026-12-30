@@ -1,3 +1,4 @@
-provider: generic
-url: https://example.com/auto-updates
-updaterCacheDirName: electron-updater
+provider: github
+owner: adityajain13
+repo: VibeThing
+updaterCacheDirName: vibething-updater

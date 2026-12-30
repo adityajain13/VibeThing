@@ -240,6 +240,29 @@ namespace GlanceThingPlus {
       } catch { return "{\"icon\":null}"; }
     }
 
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    static extern uint PrivateExtractIcons(string file, int index, int cx, int cy, IntPtr[] icons, uint[] ids, uint count, uint flags);
+
+    [DllImport("user32.dll")]
+    static extern bool DestroyIcon(IntPtr icon);
+
+    // An exe's icon at the given size (in pixels) as base64 PNG, or null. ExtractAssociatedIcon only gives 32x32.
+    public static string IconPng(string path, int size) {
+      IntPtr[] handles = new IntPtr[1];
+      uint[] ids = new uint[1];
+      uint found = PrivateExtractIcons(path, 0, size, size, handles, ids, 1, 0);
+      if (found == 0 || handles[0] == IntPtr.Zero || handles[0] == new IntPtr(-1)) return null;
+      try {
+        using (var icon = System.Drawing.Icon.FromHandle(handles[0]))
+        using (var bmp = icon.ToBitmap())
+        using (var ms = new MemoryStream()) {
+          bmp.Save(ms, ImageFormat.Png);
+          return Convert.ToBase64String(ms.ToArray());
+        }
+      } catch { return null; }
+      finally { DestroyIcon(handles[0]); }
+    }
+
     static readonly HashSet<byte> Extended = new HashSet<byte> {
       0x21,0x22,0x23,0x24,0x25,0x26,0x27,0x28,0x2D,0x2E,0x5B,0x5C,0xA3,0xA5,
       0xAD,0xAE,0xAF,0xB0,0xB1,0xB2,0xB3
@@ -388,19 +411,47 @@ function Update-GtpGamePaths {
   $script:gtpGamePathsAt = Get-Date
 }
 
-# base64 PNG of an exe's icon, converted once per path
+# base64 PNG of an exe's icon (256px when Windows has it), converted once per path
 function Get-GtpGameIcon($exePath) {
   if ($script:gtpGameIcons.ContainsKey($exePath)) { return $script:gtpGameIcons[$exePath] }
   $b64 = $null
-  try {
-    if (-not $script:gtpDrawingLoaded) { Add-Type -AssemblyName System.Drawing; $script:gtpDrawingLoaded = $true }
-    $bmp = [System.Drawing.Icon]::ExtractAssociatedIcon($exePath).ToBitmap()
-    $ms = New-Object System.IO.MemoryStream
-    $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
-    $b64 = [Convert]::ToBase64String($ms.ToArray())
-  } catch {}
+  try { $b64 = [GlanceThingPlus.Api]::IconPng($exePath, 256) } catch {}
+  if ($b64 -eq $null) {
+    try {
+      if (-not $script:gtpDrawingLoaded) { Add-Type -AssemblyName System.Drawing; $script:gtpDrawingLoaded = $true }
+      $bmp = [System.Drawing.Icon]::ExtractAssociatedIcon($exePath).ToBitmap()
+      $ms = New-Object System.IO.MemoryStream
+      $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
+      $b64 = [Convert]::ToBase64String($ms.ToArray())
+    } catch {}
+  }
   $script:gtpGameIcons[$exePath] = $b64
   return $b64
+}
+
+# VLC's own icon from the running vlc.exe, or from where VLC is installed
+function Get-GtpVlcIcon {
+  try {
+    $exe = $null
+    foreach ($proc in @(Get-Process -Name vlc -ErrorAction SilentlyContinue)) {
+      try { if ($proc.Path) { $exe = [string]$proc.Path; break } } catch {}
+    }
+    if (-not $exe) {
+      foreach ($key in @('HKLM:\\SOFTWARE\\VideoLAN\\VLC', 'HKLM:\\SOFTWARE\\WOW6432Node\\VideoLAN\\VLC')) {
+        $reg = Get-ItemProperty -Path $key -ErrorAction SilentlyContinue
+        if ($reg -and $reg.InstallDir) {
+          $candidate = Join-Path ([string]$reg.InstallDir) 'vlc.exe'
+          if (Test-Path -LiteralPath $candidate) { $exe = $candidate; break }
+        }
+      }
+    }
+    if (-not $exe) { return '{"ok":true,"icon":null}' }
+    $icon = Get-GtpGameIcon $exe
+    $o = [ordered]@{ ok = $true; icon = $icon }
+    return ($o | ConvertTo-Json -Compress)
+  } catch {
+    return '{"ok":false,"error":' + (ConvertTo-Json -Compress ([string]$_.Exception.Message)) + '}'
+  }
 }
 
 # The PC game being played: Steam apps that are running, then other running games from the Game Bar list
@@ -462,7 +513,7 @@ while ($true) {
   if ($sep -lt 0) { continue }
   $id = $line.Substring(0, $sep)
   $cmd = $line.Substring($sep + 1)
-  if ($cmd -eq 'timeline') { $res = Get-GtpTimeline } elseif ($cmd -eq 'thumbnail') { $res = Get-GtpThumbnail } elseif ($cmd -eq 'game') { $res = Get-GtpGame } else { $res = [GlanceThingPlus.Api]::Handle($cmd) }
+  if ($cmd -eq 'timeline') { $res = Get-GtpTimeline } elseif ($cmd -eq 'thumbnail') { $res = Get-GtpThumbnail } elseif ($cmd -eq 'game') { $res = Get-GtpGame } elseif ($cmd -eq 'vlcicon') { $res = Get-GtpVlcIcon } else { $res = [GlanceThingPlus.Api]::Handle($cmd) }
   [Console]::Out.WriteLine($id + '|' + $res)
   [Console]::Out.Flush()
 }

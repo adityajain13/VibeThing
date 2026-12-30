@@ -114,10 +114,29 @@ const VlcCard: React.FC = () => {
   )
 }
 
+interface RecentToast {
+  app: string
+  source: string
+  at: string
+  matches: boolean
+}
+
+interface NotificationTest {
+  ok: boolean
+  error?: string
+  recent?: RecentToast[]
+}
+
+function formatToastTime(at: string) {
+  const d = new Date(at)
+  return Number.isNaN(d.getTime()) ? '-' : d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+}
+
 const NotificationsCard: React.FC = () => {
   const [filter, setFilter] = useState('')
   const [loaded, setLoaded] = useState(false)
-  const [status, setStatus] = useState<{ ok: boolean; error?: string } | 'testing' | null>(null)
+  const [status, setStatus] = useState<NotificationTest | 'testing' | null>(null)
+  const [sent, setSent] = useState<boolean | 'sending' | null>(null)
 
   useEffect(() => {
     window.api.getStorageValue('notificationFilter').then(v => {
@@ -130,6 +149,11 @@ const NotificationsCard: React.FC = () => {
     setStatus('testing')
     const res = await window.api.testNotifications()
     setStatus(res)
+  }
+
+  async function sendTest() {
+    setSent('sending')
+    setSent(await window.api.sendTestNotification())
   }
 
   if (!loaded) return null
@@ -145,7 +169,7 @@ const NotificationsCard: React.FC = () => {
         notifications allowed.
       </p>
       <div className={styles.field}>
-        <label>Only show notifications containing</label>
+        <label>Only show notifications containing (commas separate several)</label>
       </div>
       <div className={styles.calRow}>
         <input
@@ -162,11 +186,44 @@ const NotificationsCard: React.FC = () => {
         </button>
       </div>
       {status && status !== 'testing' && (
-        <p className={status.ok ? styles.okNote : styles.warn}>
-          <span className="material-icons">{status.ok ? 'check_circle' : 'error'}</span>
-          {status.ok
-            ? 'VibeThing can read your Windows notifications'
-            : `Couldn’t read notifications: ${status.error}`}
+        <>
+          <p className={status.ok ? styles.okNote : styles.warn}>
+            <span className="material-icons">{status.ok ? 'check_circle' : 'error'}</span>
+            {status.ok
+              ? 'VibeThing can read your Windows notifications'
+              : `Couldn’t read notifications: ${status.error}`}
+          </p>
+          {status.ok &&
+            (status.recent && status.recent.length > 0 ? (
+              <ul className={styles.recentList}>
+                {status.recent.map((t, i) => (
+                  <li key={i} className={styles.recentRow}>
+                    <span className={styles.recentTime}>{formatToastTime(t.at)}</span>
+                    <span className={styles.recentApp}>{t.app}</span>
+                    <span className={styles.recentSource}>{t.source || '-'}</span>
+                    <span className={t.matches ? styles.recentWill : styles.recentSkip}>
+                      {t.matches ? 'Will show' : 'Filtered out'}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className={styles.help}>No recent notifications. Send yourself a message, then test again.</p>
+            ))}
+        </>
+      )}
+      <div className={styles.calRow}>
+        <button className={styles.ghostBtn} onClick={sendTest} disabled={sent === 'sending'}>
+          <span className="material-icons">send</span>
+          Send test to CarThing
+        </button>
+      </div>
+      {sent !== null && sent !== 'sending' && (
+        <p className={sent ? styles.okNote : styles.warn}>
+          <span className="material-icons">{sent ? 'check_circle' : 'info'}</span>
+          {sent
+            ? 'Sent to the CarThing. It should appear at the top of the fullscreen player.'
+            : 'Open the fullscreen player on the CarThing first, with Notifications in the header turned on.'}
         </p>
       )}
     </section>

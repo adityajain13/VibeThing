@@ -81,19 +81,23 @@ import {
 
 import { playbackManager } from './lib/playback/playback.js'
 import { gameWatcher } from './lib/game.js'
+import { updater, RELEASES_PAGE } from './lib/updater.js'
 import { applyPatch, getPatches } from './lib/patches.js'
 import { serverManager } from './lib/server.js'
 import { migrateFromGlanceThing } from './lib/migrate.js'
 import { getLocalClientDir } from './lib/webapp.js'
 import { exportSettings, importSettings } from './lib/backup.js'
 import { getVlcSettings, testVlc } from './lib/playback/vlc.js'
-import { testNotificationAccess } from './lib/widgets/notifications.js'
+import { sendTestNotification, testNotificationAccess } from './lib/widgets/notifications.js'
 import { geocode } from './lib/widgets/weather.js'
 import { listMixerTargets } from './lib/widgets/mixer.js'
 import { runMacroDefinition } from './lib/macros.js'
 import { parseKeys } from './lib/windowsHelper.js'
 import { getClientConfig, getMacros } from './lib/config.js'
 import { Macro } from './types/Config.js'
+
+let quitting = false
+app.on('before-quit', () => (quitting = true))
 
 let mainWindow: BrowserWindow | null = null
 
@@ -123,6 +127,9 @@ function createWindow(): void {
   })
 
   mainWindow.on('closed', () => {
+    mainWindow = null
+    // the tray hint only makes sense if the app keeps running
+    if (quitting) return
     const firstClose = getStorageValue('firstClose')
 
     if (firstClose !== false) {
@@ -133,7 +140,6 @@ function createWindow(): void {
         body: 'VibeThing has been minimized to the system tray, and is still running in the background!'
       }).show()
     }
-    mainWindow = null
     app.dock?.hide()
   })
 
@@ -200,6 +206,9 @@ app.on('ready', async () => {
       log(`Server failed to start: ${err}`, 'VibeThing', LogLevel.ERROR)
     )
   gameWatcher.start()
+
+  updater.on('change', state => mainWindow?.webContents.send('updateState', state))
+  updater.start()
 
   await setupIpcHandlers()
   await setupTray()
@@ -286,7 +295,10 @@ enum IPCHandler {
   HasCustomScreensaverImage = 'hasCustomScreensaverImage',
   OpenDevTools = 'openDevTools',
   GetChannel = 'getChannel',
+  GetUpdateState = 'getUpdateState',
   CheckUpdate = 'checkUpdate',
+  InstallUpdate = 'installUpdate',
+  OpenUpdatePage = 'openUpdatePage',
   FindOpenPort = 'findOpenPort',
   IsPortOpen = 'isPortOpen',
   GeocodeLocation = 'geocodeLocation',
@@ -303,6 +315,7 @@ enum IPCHandler {
   SaveVlcSettings = 'saveVlcSettings',
   TestVlc = 'testVlc',
   TestNotifications = 'testNotifications',
+  SendTestNotification = 'sendTestNotification',
   QuitApp = 'quitApp'
 }
 
@@ -609,8 +622,16 @@ async function setupIpcHandlers() {
     return isNightly ? 'nightly' : 'stable'
   })
 
-  // this fork doesn't check the official GlanceThing releases for updates
-  ipcMain.handle(IPCHandler.CheckUpdate, async () => null)
+  ipcMain.handle(IPCHandler.GetUpdateState, () => updater.state)
+
+  ipcMain.handle(IPCHandler.CheckUpdate, () => updater.check(true))
+
+  ipcMain.handle(IPCHandler.InstallUpdate, () => updater.install())
+
+  // the URL comes from the updater, never from the renderer
+  ipcMain.handle(IPCHandler.OpenUpdatePage, async () => {
+    await shell.openExternal(updater.state.url ?? RELEASES_PAGE)
+  })
 
   ipcMain.handle(IPCHandler.FindOpenPort, async () => {
     return await findOpenPort()
@@ -662,6 +683,7 @@ async function setupIpcHandlers() {
   )
 
   ipcMain.handle(IPCHandler.TestNotifications, () => testNotificationAccess())
+  ipcMain.handle(IPCHandler.SendTestNotification, () => sendTestNotification())
 
   ipcMain.handle(IPCHandler.QuitApp, () => app.quit())
 

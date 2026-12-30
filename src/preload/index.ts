@@ -45,7 +45,10 @@ enum IPCHandler {
   HasCustomScreensaverImage = 'hasCustomScreensaverImage',
   OpenDevTools = 'openDevTools',
   GetChannel = 'getChannel',
+  GetUpdateState = 'getUpdateState',
   CheckUpdate = 'checkUpdate',
+  InstallUpdate = 'installUpdate',
+  OpenUpdatePage = 'openUpdatePage',
   FindOpenPort = 'findOpenPort',
   IsPortOpen = 'isPortOpen',
   GeocodeLocation = 'geocodeLocation',
@@ -62,6 +65,7 @@ enum IPCHandler {
   SaveVlcSettings = 'saveVlcSettings',
   TestVlc = 'testVlc',
   TestNotifications = 'testNotifications',
+  SendTestNotification = 'sendTestNotification',
   QuitApp = 'quitApp'
 }
 
@@ -137,7 +141,10 @@ const api = {
     ipcRenderer.invoke(IPCHandler.RemoveScreensaverImage),
   openDevTools: () => ipcRenderer.invoke(IPCHandler.OpenDevTools),
   getChannel: () => ipcRenderer.invoke(IPCHandler.GetChannel),
+  getUpdateState: () => ipcRenderer.invoke(IPCHandler.GetUpdateState),
   checkUpdate: () => ipcRenderer.invoke(IPCHandler.CheckUpdate),
+  installUpdate: () => ipcRenderer.invoke(IPCHandler.InstallUpdate),
+  openUpdatePage: () => ipcRenderer.invoke(IPCHandler.OpenUpdatePage),
   findOpenPort: () => ipcRenderer.invoke(IPCHandler.FindOpenPort),
   isPortOpen: port => ipcRenderer.invoke(IPCHandler.IsPortOpen, port),
   geocodeLocation: (query: string) =>
@@ -157,6 +164,7 @@ const api = {
   saveVlcSettings: (s: unknown) => ipcRenderer.invoke(IPCHandler.SaveVlcSettings, s),
   testVlc: (s: unknown) => ipcRenderer.invoke(IPCHandler.TestVlc, s),
   testNotifications: () => ipcRenderer.invoke(IPCHandler.TestNotifications),
+  sendTestNotification: () => ipcRenderer.invoke(IPCHandler.SendTestNotification),
   quitApp: () => ipcRenderer.invoke(IPCHandler.QuitApp)
 }
 

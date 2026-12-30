@@ -1,0 +1,67 @@
+/* the fixed titlebar (about 54px tall) covers the top of the page, so the
+   banner starts below it, where its buttons can still be clicked */
+.banner {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 54px 16px 0;
+  padding: 6px 8px 6px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--brand);
+  background: var(--brand-soft);
+  color: var(--brand-tint);
+  font-size: 14px;
+  animation: banner-in 400ms ease;
+}
+
+.banner > :global(.material-icons) {
+  font-size: 20px;
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.action {
+  all: unset;
+  display: flex;
+  align-items: center;
+  padding: 5px 12px;
+  border-radius: 5px;
+  background: var(--brand);
+  color: #fff;
+  cursor: pointer;
+  transition: opacity 200ms ease;
+}
+
+.action:hover {
+  opacity: 0.8;
+}
+
+.close {
+  all: unset;
+  display: flex;
+  padding: 4px;
+  border-radius: 50%;
+  color: var(--brand-tint);
+  cursor: pointer;
+  transition: background 200ms ease;
+}
+
+.close:hover {
+  background: var(--brand);
+}
+
+@keyframes banner-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

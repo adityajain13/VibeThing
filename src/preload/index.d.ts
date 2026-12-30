@@ -5,6 +5,15 @@ interface Shortcut {
   command: string
 }
 
+interface UpdateState {
+  status: 'idle' | 'checking' | 'current' | 'available' | 'downloading' | 'ready' | 'error'
+  version?: string
+  percent?: number
+  error?: string
+  url?: string
+  canInstall: boolean
+}
+
 declare global {
   interface Window {
     api: {
@@ -68,11 +77,10 @@ declare global {
       hasCustomScreensaverImage: () => Promise<boolean>
       openDevTools: () => void
       getChannel: () => Promise<'stable' | 'nightly'>
-      checkUpdate: () => Promise<{
-        currentVersion: string
-        latestVersion: string
-        downloadUrl: string
-      } | null>
+      getUpdateState: () => Promise<UpdateState>
+      checkUpdate: () => Promise<UpdateState>
+      installUpdate: () => Promise<void>
+      openUpdatePage: () => Promise<void>
       findOpenPort: () => Promise<number>
       isPortOpen: (port: number) => Promise<boolean>
       geocodeLocation: (
@@ -91,7 +99,12 @@ declare global {
       getVlcSettings: () => Promise<{ enabled: boolean; port: number; hasPassword: boolean }>
       saveVlcSettings: (s: { enabled: boolean; port: number; password?: string }) => Promise<boolean>
       testVlc: (s: { port: number; password?: string }) => Promise<'ok' | 'auth' | 'offline'>
-      testNotifications: () => Promise<{ ok: boolean; error?: string }>
+      testNotifications: () => Promise<{
+        ok: boolean
+        error?: string
+        recent?: { app: string; source: string; at: string; matches: boolean }[]
+      }>
+      sendTestNotification: () => Promise<boolean>
       quitApp: () => Promise<void>
       importSettings: () => Promise<
         { ok: true; count: number } | { ok: false; canceled?: boolean; error?: string }
