@@ -119,7 +119,7 @@ fn put_in_place(choices: &Choices, before: Option<&Install>) -> Result<(), Strin
         system::as_administrator("--place", &target)?;
     }
     if let Some(old) = &old_nsis {
-        remove_old_copy(old)?;
+        remove_old_copy(old);
     }
     if !needs_admin {
         files::place(&target)?;
@@ -154,26 +154,25 @@ fn put_in_place(choices: &Choices, before: Option<&Install>) -> Result<(), Strin
 }
 
 /// Runs the old NSIS uninstaller silently, in place, and waits for it. Nothing of the new copy is
-/// put in place until this has finished.
-fn remove_old_copy(old: &Install) -> Result<(), String> {
+/// put in place until this has finished. It can crash now and then, so it gets three tries, and
+/// after that the new copy goes in anyway: files left behind are only untidy.
+fn remove_old_copy(old: &Install) {
     if let Some(uninstaller) = old.uninstaller.as_ref().filter(|u| u.exists()) {
         let args = [
             "/S".to_string(),
             "--updated".to_string(),
             format!("_?={}", old.folder.display()),
         ];
-        let removed = system::run_exit(uninstaller, &args).unwrap_or(false);
-        if !removed {
-            return Err(
-                "The older copy of VibeThing could not be removed. Close VibeThing and try again."
-                    .into(),
-            );
+        for _ in 0..3 {
+            if system::run_exit(uninstaller, &args).unwrap_or(false) || !uninstaller.exists() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_secs(1));
         }
     }
     if let Some(key) = &old.old_key {
         system::forget_key(key);
     }
-    Ok(())
 }
 
 fn take_out(folder: &Path) -> Result<(), String> {

@@ -122,8 +122,13 @@ jobs:
           Write-Host "1. The published 0.0.33, silently"
           $old = Join-Path $env:RUNNER_TEMP 'VibeThing-0.0.33-setup.exe'
           Invoke-WebRequest -Uri 'https://github.com/adityajain13/VibeThing/releases/download/v0.0.33/VibeThing-0.0.33-setup.exe' -OutFile $old
-          $p = Invoke-Exe $old @('/S')
-          if ($p.ExitCode -ne 0) { throw "The old installer exited with $($p.ExitCode)" }
+          # the old installer crashes now and then, so it gets three tries
+          foreach ($try in 1..3) {
+            $p = Invoke-Exe $old @('/S')
+            if ($p.ExitCode -eq 0) { break }
+            Write-Host "Try ${try}: the old installer exited with $($p.ExitCode)"
+          }
+          if ($p.ExitCode -ne 0) { throw 'The old installer failed three times' }
           if (-not (Test-Path "$local\VibeThing.exe")) { Get-ChildItem "$env:LOCALAPPDATA\Programs"; throw 'The old version did not install' }
           if (-not (Test-Path "$local\Uninstall VibeThing.exe")) { throw 'The old version left no uninstaller' }
           New-Item -ItemType Directory -Force $settings | Out-Null
