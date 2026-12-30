@@ -1,149 +1,102 @@
-import React, { useCallback, useContext, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 
-import { SleepState } from '@/contexts/SleepContext.tsx'
-import { SocketContext } from '@/contexts/SocketContext.tsx'
+import type { SleepState } from '@/contexts/SleepContext.tsx'
+
+import { send, useLink, useMessage } from '@/lib/link.ts'
+import { ServerTime, useServerTime } from '@/lib/useServerTime.ts'
 
 import styles from './Screensaver.module.css'
+
+const CACHE_KEY = 'screensaver'
+const OLD_CACHE_KEY = 'cachedScreensaverImage'
+const MAX_CACHE = 2 * 1024 * 1024
+
+function isImage(value: unknown): value is string {
+  return typeof value === 'string' && value.startsWith('data:image/')
+}
+
+function readCache(): string | null {
+  try {
+    return localStorage.getItem(CACHE_KEY)
+  } catch {
+    return null
+  }
+}
+
+function writeCache(image: string | null) {
+  try {
+    if (image && image.length < MAX_CACHE) localStorage.setItem(CACHE_KEY, image)
+    else localStorage.removeItem(CACHE_KEY)
+  } catch {
+    /* storage full or blocked: the picture still shows this session */
+  }
+}
+
+/** Minutes past midnight from the desktop's "h:mm" string */
+function minutesOf(time: string | undefined) {
+  const [h, m] = (time ?? '').match(/\d+/g) ?? []
+  return Number(h ?? 0) * 60 + Number(m ?? 0)
+}
+
+/** Moves a little every minute so the same pixels never stay lit */
+function Clock({ time }: { time: ServerTime | null }) {
+  const mins = minutesOf(time?.time)
+  const dx = ((mins * 13) % 61) - 30
+  const dy = ((mins * 7) % 41) - 20
+  return (
+    <>
+      <div className={styles.glow} />
+      <div className={styles.drift} style={{ transform: `translate(${dx}px, ${dy}px)` }}>
+        <p className={`${styles.clock} tnum`}>{time?.time}</p>
+        <p className={styles.date}>{time?.date}</p>
+      </div>
+    </>
+  )
+}
 
 interface ScreensaverProps {
   type: SleepState
 }
 
-const MAX_IMAGE_SIZE = 5 * 1024 * 1024 // 5MB
-
+/**
+ * Full-screen cover while the screen sleeps. 'screensaver' shows the
+ * desktop's picture, or a drifting clock; 'sleep' is plain black.
+ */
 const Screensaver: React.FC<ScreensaverProps> = ({ type }) => {
-  const { ready, socket } = useContext(SocketContext)
-  const [loaded, setLoaded] = useState(false)
-  const [customImage, setCustomImage] = useState<string | null>(null)
-
-  const validateImage = useCallback(
-    (imageUrl: string): Promise<boolean> => {
-      return new Promise(resolve => {
-        if (!imageUrl || !imageUrl.startsWith('data:image/')) {
-          resolve(false)
-          return
-        }
-
-        const img = new Image()
-        img.onload = () => resolve(true)
-        img.onerror = () => resolve(false)
-        img.src = imageUrl
-      })
-    },
-    []
-  )
+  const { ready } = useLink()
+  const time = useServerTime()
+  const [image, setImage] = useState<string | null>(readCache)
 
   useEffect(() => {
-    const loadCachedImage = async () => {
-      try {
-        const cachedImage = localStorage.getItem('cachedScreensaverImage')
-        if (cachedImage) {
-          const isValid = await validateImage(cachedImage)
-          if (isValid) {
-            setCustomImage(cachedImage)
-          } else {
-            localStorage.removeItem('cachedScreensaverImage')
-          }
-        }
-      } catch {
-        localStorage.removeItem('cachedScreensaverImage')
-      }
+    try {
+      localStorage.removeItem(OLD_CACHE_KEY)
+    } catch {
+      /* ignore */
     }
+  }, [])
 
-    loadCachedImage()
-  }, [validateImage])
-
-  const requestImage = useCallback(() => {
-    if (socket && socket.readyState === 1) {
-      socket.send(
-        JSON.stringify({
-          type: 'screensaver',
-          action: 'getImage'
-        })
-      )
-    }
-  }, [socket])
-
+  // asked once per connection
   useEffect(() => {
-    if (!ready || !socket) return
+    if (ready) send('screensaver', undefined, 'getImage')
+  }, [ready])
 
-    const listener = (e: MessageEvent) => {
-      const data = JSON.parse(e.data)
-      if (data.type !== 'screensaver') return
-
-      switch (data.action) {
-        case 'image':
-          validateImage(data.data.image).then(isValid => {
-            if (isValid) {
-              setCustomImage(data.data.image)
-              if (
-                data.data.image &&
-                data.data.image.length < MAX_IMAGE_SIZE
-              ) {
-                localStorage.setItem(
-                  'cachedScreensaverImage',
-                  data.data.image
-                )
-              }
-            }
-          })
-          break
-
-        case 'update':
-          requestImage()
-          break
-
-        case 'removed':
-          setCustomImage(null)
-          localStorage.removeItem('cachedScreensaverImage')
-          break
-      }
+  useMessage('screensaver', (data, action) => {
+    if (action === 'image') {
+      const next = (data as { image?: unknown } | null)?.image
+      if (!isImage(next)) return
+      setImage(next)
+      writeCache(next)
+    } else if (action === 'update') {
+      send('screensaver', undefined, 'getImage')
+    } else if (action === 'removed') {
+      setImage(null)
+      writeCache(null)
     }
-
-    socket.addEventListener('message', listener)
-
-    requestImage()
-
-    const retryInterval = setInterval(() => {
-      if (!customImage && socket.readyState === 1) {
-        requestImage()
-      }
-    }, 5000)
-
-    return () => {
-      socket.removeEventListener('message', listener)
-      clearInterval(retryInterval)
-    }
-  }, [ready, socket, customImage, requestImage, validateImage])
-
-  useEffect(() => {
-    if (type === 'screensaver') {
-      setLoaded(true)
-    } else {
-      setTimeout(() => {
-        setLoaded(false)
-      }, 500)
-    }
-  }, [type])
+  })
 
   return (
-    <div className={styles.screensaver} data-active={type !== 'off'}>
-      {loaded && (
-        <>
-          {customImage ? (
-            <div
-              className={styles.customImage}
-              style={{ backgroundImage: `url(${customImage})` }}
-            ></div>
-          ) : (
-            <>
-              <div className={styles.circle1}></div>
-              <div className={styles.circle2}></div>
-              <div className={styles.circle3}></div>
-            </>
-          )}
-        </>
-      )}
+    <div className={styles.screensaver} data-active={type !== 'off'} data-mode={type}>
+      {image ? <div className={styles.picture} style={{ backgroundImage: `url(${image})` }} /> : <Clock time={time} />}
     </div>
   )
 }

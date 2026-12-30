@@ -1,6 +1,289 @@
+/* the top padding clears the titlebar buttons */
 .setup {
   display: flex;
+  flex-direction: column;
+  gap: 28px;
+  height: 100vh;
+  padding: 60px 48px 28px;
+  box-sizing: border-box;
+  overflow-y: auto;
+  animation: appear 300ms ease;
+}
+
+/* progress and steps share one column, centred in the window */
+.setup > * {
+  width: 100%;
+  max-width: 640px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.progress {
+  display: flex;
+  align-items: center;
+  list-style: none;
+  padding: 0;
+}
+
+.progress li:not(:last-child) {
+  flex: 1 1 auto;
+}
+
+.progress li {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--faint);
+  font-size: 13px;
+}
+
+.progress li:not(:last-child)::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  margin: 0 10px;
+  background-color: var(--field-edge);
+}
+
+.progress li[data-done] .stepLabel,
+.progress li[aria-current='step'] .stepLabel {
+  color: var(--text);
+}
+
+.dot {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 100%;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--field-edge);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.progress li[aria-current='step'] .dot {
+  border-color: var(--fern);
+  color: var(--fern-light);
+  background-color: var(--fern-deep);
+}
+
+.progress li[data-done] .dot {
+  border-color: var(--fern-edge);
+  color: var(--fern-light);
+}
+
+.progress .dot > .material-icons {
+  font-size: 16px;
+}
+
+/* each step fills the space between the progress line and the footer */
+.step {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 640px;
+  min-height: 0;
+  animation: appear 300ms ease;
+}
+
+.step h1 {
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.step > p,
+.step > div > p {
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.step h2 {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 16px;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.centred {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.centred .footer {
+  margin-top: 24px;
+  justify-content: center;
+}
+
+.centred p {
+  max-width: 460px;
+}
+
+.centred h1 {
+  margin-top: 4px;
+}
+
+.centred img {
+  width: 100px;
+  height: 100px;
+}
+
+/* a link that looks like a secondary button */
+.linkButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 8px;
+  border: 1px solid var(--field-edge);
+  color: var(--text);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.linkButton:hover {
+  background-color: var(--line);
+}
+
+.linkButton > .material-icons {
+  font-size: 20px;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.statusSlot {
+  min-height: 20px;
+}
+
+/* music source cards: three across, the chosen one outlined in fern */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 6px;
+  min-height: 128px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--field-edge);
+  color: var(--text);
+  text-align: left;
+  white-space: normal;
+}
+
+.card > .material-icons {
+  font-size: 22px;
+  color: var(--muted);
+}
+
+.card[data-selected] {
+  background-color: var(--fern-deep);
+  border-color: var(--fern-edge);
+}
+
+.card[data-selected] > .material-icons {
+  color: var(--fern-light);
+}
+
+.cardTitle {
+  font-weight: 600;
+}
+
+.cardText {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.spotify {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background-color: var(--surface);
+}
+
+.noPremium {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.noPremium button {
+  flex-shrink: 0;
+}
+
+.spotify h2 {
+  margin-bottom: 6px;
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-left: 0;
+  padding-left: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+  list-style: none;
+  counter-reset: spotify;
+}
+
+.steps li {
+  margin-left: 0;
+}
+
+.steps a {
+  color: var(--fern-light);
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }

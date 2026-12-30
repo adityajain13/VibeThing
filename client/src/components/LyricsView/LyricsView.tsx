@@ -1,6 +1,7 @@
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
-import { activeLyricIndex, MediaContext, usePosition } from '@/contexts/MediaContext.tsx'
+import { MediaContext } from '@/contexts/MediaContext.tsx'
+import { activeLyricIndex, usePosition } from '@/lib/position.ts'
 
 import styles from './LyricsView.module.css'
 

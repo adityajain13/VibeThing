@@ -5,9 +5,9 @@ vi.mock('electron', () => ({
   dialog: {},
   BrowserWindow: { getFocusedWindow: () => null }
 }))
-vi.mock('../src/main/lib/storage.js', () => ({ getStorageValue: () => null }))
+vi.mock('../src/main/core/store.js', () => ({ get: () => null }))
 
-import { pickGame, splitList, type GameResponse } from '../src/main/lib/game'
+import { pickGame, splitList, type GameResponse } from '../src/main/features/game'
 
 const DEFAULT_IGNORE = splitList('Wallpaper Engine, Lossless Scaling, SteamVR, Steamworks Common Redistributables')
 

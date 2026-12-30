@@ -1,0 +1,19 @@
+.titlebar {
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 999;
+  padding: 5px;
+  -webkit-app-region: drag;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+}
+
+.actions button {
+  -webkit-app-region: no-drag;
+}

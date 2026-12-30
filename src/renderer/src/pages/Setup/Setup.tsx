@@ -1,57 +1,78 @@
-import React, { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import React, { useState } from 'react'
 
-import Welcome from './Steps/Welcome/Welcome.js'
-import FlashDevice from './Steps/FlashDevice/FlashDevice.js'
-import InstallApp from './Steps/InstallApp/InstallApp.js'
-import Playback from './Steps/Playback/Playback.js'
-import Connect from './Steps/Connect/Connect.js'
-import Done from './Steps/Done/Done.js'
+import { goHome, type SetupStart } from '@/app/nav.js'
+
+import Welcome from './Welcome.js'
+import Device from './Device.js'
+import Install from './Install.js'
+import Music from './Music.js'
+import Connect from './Connect.js'
+import Done from './Done.js'
 
 import styles from './Setup.module.css'
 
-enum Steps {
-  Welcome,
-  FlashDevice,
-  InstallApp,
-  Playback,
-  Connect,
-  Complete
+export type StepId = 'welcome' | 'device' | 'install' | 'music' | 'connect' | 'done'
+
+// the five numbered steps; the welcome screen comes before them
+const NUMBERED: { id: StepId; label: string }[] = [
+  { id: 'device', label: 'Device' },
+  { id: 'install', label: 'Install' },
+  { id: 'music', label: 'Music' },
+  { id: 'connect', label: 'Connect' },
+  { id: 'done', label: 'Done' }
+]
+
+interface SetupProps {
+  start?: SetupStart
 }
 
-const Setup: React.FC = () => {
-  const [params] = useSearchParams()
-  const [step, setStep] = useState<Steps>(0)
-  const [hasStep, setHasStep] = useState(false)
+/**
+ * The first-run guide. Opened with start 'music' it is only the music source
+ * step, and it returns home when that step is done.
+ */
+const Setup: React.FC<SetupProps> = ({ start }) => {
+  const musicOnly = start === 'music'
+  const [step, setStep] = useState<StepId>(musicOnly ? 'music' : 'welcome')
 
-  useEffect(() => {
-    const stepParam = params.get('step')
-    if (stepParam) {
-      setStep(parseInt(stepParam))
-      setHasStep(true)
-    }
-  }, [])
+  const order = NUMBERED.map(s => s.id)
+  const index = order.indexOf(step)
 
-  function changeStep(newStep: Steps) {
-    if (hasStep) setStep(Steps.Complete)
-    setStep(newStep)
+  const next = () => {
+    if (musicOnly && step === 'music') return goHome()
+    setStep(order[index + 1] ?? 'done')
   }
+
+  const back = () => {
+    if (musicOnly) return goHome()
+    setStep(index <= 0 ? 'welcome' : order[index - 1])
+  }
+
+  async function finish() {
+    await window.api.setStorageValue('setupComplete', true)
+    goHome()
+  }
+
+  const showProgress = !musicOnly && step !== 'welcome'
 
   return (
     <div className={styles.setup}>
-      {step === Steps.Welcome ? (
-        <Welcome onStepComplete={() => changeStep(Steps.FlashDevice)} />
-      ) : step === Steps.FlashDevice ? (
-        <FlashDevice onStepComplete={() => changeStep(Steps.InstallApp)} />
-      ) : step === Steps.InstallApp ? (
-        <InstallApp onStepComplete={() => changeStep(Steps.Playback)} />
-      ) : step === Steps.Playback ? (
-        <Playback onStepComplete={() => changeStep(Steps.Connect)} />
-      ) : step === Steps.Connect ? (
-        <Connect onStepComplete={() => changeStep(Steps.Complete)} />
-      ) : step === Steps.Complete ? (
-        <Done />
+      {showProgress ? (
+        <ol className={styles.progress} aria-label="Setup progress">
+          {NUMBERED.map((s, i) => (
+            <li key={s.id} aria-current={s.id === step ? 'step' : undefined} data-done={i < index || undefined}>
+              <span className={styles.dot}>{i < index ? <span className="material-icons">check</span> : i + 1}</span>
+              <span className={styles.stepLabel}>{s.label}</span>
+            </li>
+          ))}
+        </ol>
       ) : null}
+
+      {step === 'welcome' ? <Welcome onNext={next} /> : null}
+      {step === 'device' ? <Device onBack={back} onNext={next} /> : null}
+      {step === 'install' ? <Install onBack={back} onNext={next} /> : null}
+      {step === 'music' ? <Music musicOnly={musicOnly} onBack={back} onNext={next} /> : null}
+      {step === 'connect' ? <Connect onBack={back} onNext={next} /> : null}
+      {step === 'done' ? <Done onBack={back} onFinish={finish} /> : null}
     </div>
   )
 }

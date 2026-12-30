@@ -1,10 +1,11 @@
-import { useContext, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 
 import BaseWidget from '../BaseWidget/BaseWidget.tsx'
 
-import { SocketContext } from '@/contexts/SocketContext.tsx'
 import { useTopic } from '@/contexts/TopicsContext.tsx'
+
+import { send } from '@/lib/link.ts'
 
 import { MixerData } from '@/types/Widgets.js'
 
@@ -50,7 +51,6 @@ const Slider: React.FC<{ value: number; onChange: (v: number) => void }> = ({ va
 }
 
 const Mixer: React.FC = () => {
-  const { socket } = useContext(SocketContext)
   const data = useTopic<MixerData>('mixer')
   const rootRef = useRef<HTMLDivElement>(null)
 
@@ -78,20 +78,20 @@ const Mixer: React.FC = () => {
     setLocal(l => ({ ...l, [id]: { ...l[id], volume, muted: volume > 0 ? false : l[id]?.muted, at: Date.now() } }))
     clearTimeout(sendTimers.current[id])
     sendTimers.current[id] = setTimeout(
-      () => socket?.send(JSON.stringify({ type: 'mixer', action: 'volume', data: { id, volume } })),
+      () => send('mixer', { id, volume }, 'volume'),
       80
     )
   }
 
   function toggleMute(row: Row) {
     setLocal(l => ({ ...l, [row.id]: { ...l[row.id], muted: !row.muted, at: Date.now() } }))
-    socket?.send(JSON.stringify({ type: 'mixer', action: 'mute', data: { id: row.id, muted: !row.muted } }))
+    send('mixer', { id: row.id, muted: !row.muted }, 'mute')
   }
 
   function toggleMic() {
     if (!data?.mic) return
     setLocal(l => ({ ...l, mic: { muted: !data.mic!.muted, at: Date.now() } }))
-    socket?.send(JSON.stringify({ type: 'mixer', action: 'mute', data: { id: 'mic', muted: !data.mic.muted } }))
+    send('mixer', { id: 'mic', muted: !data.mic.muted }, 'mute')
   }
 
   const micMuted =

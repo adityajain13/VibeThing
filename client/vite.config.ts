@@ -16,6 +16,7 @@ export default defineConfig({
       renderModernChunks: false
     })
   ],
+  // the device opens the page from this folder as a file:// address
   base: '/usr/share/qt-superbird-app/webapp/',
   resolve: {
     alias: {

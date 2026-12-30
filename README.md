@@ -2,7 +2,7 @@
 
 Turns a Spotify CarThing plugged into a Windows PC into a small desk screen: now playing from any app, lyrics, calendar, weather, PC stats, a volume mixer, a timer and macros. You lay out the screens from the desktop app and the CarThing updates live.
 
-A fork of [GlanceThing](https://github.com/BluDood/GlanceThing) by BluDood.
+It started from [GlanceThing](https://github.com/BluDood/GlanceThing) by BluDood and has since been rewritten.
 
 <img src=".github/assets/carthing-home.png" width="600" />
 
@@ -17,9 +17,11 @@ Windows shows a blue "Windows protected your PC" box because VibeThing isn't cod
 
 Close GlanceThing first if you have it running; only one app can talk to the CarThing at a time. Your GlanceThing settings are copied over on first launch.
 
+**Spotify:** with free Spotify, choose **Windows** as the music source. It shows whatever plays on this PC, with no sign-in. The **Spotify** source adds your queue, likes and music on other devices. Spotify only allows that with Premium and a developer app of your own, which is free to make; the setup guide has the steps.
+
 **VLC:** VLC 3 doesn't report playback to Windows. Install [vlc-win10smtc](https://github.com/spmn/vlc-win10smtc), or enable VLC's web interface and put its password in Customize → Widget data → VLC.
 
-## What's different from GlanceThing
+## What it does
 
 - **Your own screens:** up to 3 columns of widgets per screen, as many screens as you want, built by drag and drop.
 - **Any media source:** Spotify, YouTube, VLC, or anything else Windows sees, including wide video thumbnails.
@@ -50,6 +52,7 @@ Change them under Buttons & knob. Closing the desktop window leaves VibeThing in
 ```bash
 npm ci
 npm run dev         # desktop app with hot reload
+npm test            # automated tests
 npm run build:win   # CarThing client + app, output in dist/
 ```
 
@@ -62,4 +65,4 @@ The CarThing interface is in `client/`. Run `npm run dev` there to work on it in
 - The [Thing Labs community](https://discord.gg/car-thing-hax-community-1042954149786046604) for keeping the CarThing alive.
 - Lyrics from [LRCLIB](https://lrclib.net), weather from [Open-Meteo](https://open-meteo.com).
 
-MIT licensed, same as GlanceThing.
+MIT licensed.

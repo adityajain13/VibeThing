@@ -21,7 +21,7 @@ type DragPayload =
   | { kind: 'palette'; widget: WidgetId }
   | { kind: 'tile'; widget: WidgetId; from: number }
 
-const DRAG_MIME = 'application/x-glancething-widget'
+const DRAG_MIME = 'application/x-vibething-widget'
 
 /** Keep button "go to screen N" mappings pointing at the same screen */
 function remapScreenAction(

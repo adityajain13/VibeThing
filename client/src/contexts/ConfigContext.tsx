@@ -1,6 +1,6 @@
-import React, { createContext, useContext, useEffect, useState } from 'react'
+import React, { createContext, useEffect, useState } from 'react'
 
-import { SocketContext } from './SocketContext.tsx'
+import { send, useLink, useMessage } from '@/lib/link.ts'
 
 import { ClientConfig, PublicMacro } from '@/types/Config.js'
 
@@ -62,11 +62,11 @@ function withDefaults(data: Partial<FullConfig>): FullConfig {
 const ConfigContext = createContext<FullConfig>(defaultConfig)
 
 const ConfigContextProvider = ({ children }: { children: React.ReactNode }) => {
-  const { ready, socket } = useContext(SocketContext)
+  const { ready } = useLink()
   const [config, setConfig] = useState<FullConfig>(() => {
     // last known config survives reloads so the layout doesn't flash
     try {
-      const cached = localStorage.getItem('gtp-config')
+      const cached = localStorage.getItem('vibething-config')
       if (cached) return withDefaults(JSON.parse(cached))
     } catch {
       /* ignore */
@@ -75,24 +75,18 @@ const ConfigContextProvider = ({ children }: { children: React.ReactNode }) => {
   })
 
   useEffect(() => {
-    if (!ready || !socket) return
+    if (ready) send('config')
+  }, [ready])
 
-    const listener = (e: MessageEvent) => {
-      const { type, data } = JSON.parse(e.data)
-      if (type !== 'config' || !data) return
-      setConfig(withDefaults(data))
-      try {
-        localStorage.setItem('gtp-config', JSON.stringify(data))
-      } catch {
-        /* ignore */
-      }
+  useMessage('config', data => {
+    if (!data) return
+    setConfig(withDefaults(data as Partial<FullConfig>))
+    try {
+      localStorage.setItem('vibething-config', JSON.stringify(data))
+    } catch {
+      /* ignore */
     }
-
-    socket.addEventListener('message', listener)
-    socket.send(JSON.stringify({ type: 'config' }))
-
-    return () => socket.removeEventListener('message', listener)
-  }, [ready, socket])
+  })
 
   return <ConfigContext.Provider value={config}>{children}</ConfigContext.Provider>
 }

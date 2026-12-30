@@ -1,55 +1,28 @@
+# Packs the app folder and the portable zip. The installer is our own, in setup/.
 appId: com.vibething.app
 productName: VibeThing
 directories:
   buildResources: build/stable
 files:
-  - '!**/.vscode/*'
-  - '!src/*'
-  - '!electron.vite.config.{js,ts,mjs,cjs}'
-  - '!{.eslintignore,.eslintrc.cjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}'
-  - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
-  - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
+  - out/**
+  - resources/**
+  - package.json
+asarUnpack:
+  - resources/**
 extraResources:
   - from: client/dist
     to: client
-    filter:
-      - '**/*'
   - from: build/app-update.yml
     to: app-update.yml
-asarUnpack:
-  - resources/common/**
-  - resources/stable/**
 win:
   executableName: VibeThing
   artifactName: VibeThing-${version}-win-x64.${ext}
   target:
     - dir
     - zip
-mac:
-  target:
-    - target: dmg
-      arch: universal
-  entitlementsInherit: build/entitlements.mac.plist
-  extendInfo:
-    - NSCameraUsageDescription: Application requests access to the device's camera.
-    - NSMicrophoneUsageDescription: Application requests access to the device's microphone.
-    - NSDocumentsFolderUsageDescription: Application requests access to the user's Documents folder.
-    - NSDownloadsFolderUsageDescription: Application requests access to the user's Downloads folder.
-  notarize: false
-dmg:
-  artifactName: ${name}-${version}.${ext}
-linux:
-  target:
-    - AppImage
-  maintainer: AdiJ13
-  category: Utility
-appImage:
-  artifactName: ${name}-${version}.${ext}
 npmRebuild: false
 publish:
   provider: github
   owner: adityajain13
   repo: VibeThing
   releaseType: draft
-electronDownload:
-  mirror: https://npmmirror.com/mirrors/electron/

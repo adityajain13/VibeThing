@@ -30,17 +30,31 @@
   border-color: var(--accent);
 }
 
-.app img {
+.app img,
+.letter {
   height: var(--app-icon, 56px);
   width: var(--app-icon, 56px);
   object-fit: cover;
 }
 
-[data-shape='rounded'] .app img {
+/* a picture that never arrived: the first letter of the name, on a tile */
+.letter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--panel-hi);
+  color: var(--text);
+  font-size: calc(var(--app-icon, 56px) * 0.5);
+  font-weight: 700;
+}
+
+[data-shape='rounded'] .app img,
+[data-shape='rounded'] .letter {
   border-radius: 22%;
 }
 
-[data-shape='circle'] .app img {
+[data-shape='circle'] .app img,
+[data-shape='circle'] .letter {
   border-radius: 50%;
 }
 

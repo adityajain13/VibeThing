@@ -148,12 +148,16 @@
 
 .detailLocation {
   display: flex;
-  gap: 6px;
   margin-top: 12px;
   font-size: calc(16px * var(--t-calendar-s, 1) * var(--t-calendar-location-s, 1));
   font-weight: var(--t-calendar-location-w, 500);
   color: var(--muted);
   line-height: 1.35;
+}
+
+/* Chrome 69 has no gap in flex rows */
+.detailLocation > * + * {
+  margin-left: 6px;
 }
 
 .detailLocation :global(.material-icons) {

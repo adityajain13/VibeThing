@@ -1,6 +1,7 @@
 import { useContext, useRef } from 'react'
 
-import { hasKnownLength, MediaContext, usePosition } from '@/contexts/MediaContext.tsx'
+import { MediaContext } from '@/contexts/MediaContext.tsx'
+import { hasKnownLength, usePosition } from '@/lib/position.ts'
 
 import { formatTime } from '@/lib/utils.ts'
 

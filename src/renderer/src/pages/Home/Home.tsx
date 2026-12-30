@@ -1,92 +1,34 @@
-import React, { useContext, useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-
-import { DevModeContext } from '@/contexts/DevModeContext.js'
-import { ModalContext } from '@/contexts/ModalContext.js'
+import React from 'react'
 
 import icon from '@/assets/icon.png'
-import iconNightly from '@/assets/icon-nightly.png'
-
-import Customize from '@/pages/Customize/Customize.js'
+import Button from '@/ui/Button.js'
+import Spinner from '@/ui/Spinner.js'
 import UpdateBanner from '@/components/UpdateBanner/UpdateBanner.js'
+import Customize from '@/pages/Customize/Customize.js'
+import { goSetup, openSheet } from '@/app/nav.js'
+import { useCarThing, type CarThingState } from '@/hooks/useCarThing.js'
+import { useSetting } from '@/hooks/useSetting.js'
 
 import styles from './Home.module.css'
-import { ChannelContext } from '@/contexts/ChannelContext.js'
 
-enum CarThingState {
-  NotFound = 'not_found',
-  NotInstalled = 'not_installed',
-  Installing = 'installing',
-  Ready = 'ready'
+const STATUS: Record<Exclude<CarThingState, 'ready'>, string> = {
+  not_found: 'Connect your CarThing to this PC with a USB cable.',
+  not_installed: 'Your CarThing is connected, but VibeThing isn’t on it yet.',
+  installing: 'Putting VibeThing on your CarThing...',
+  unknown: 'Looking for your CarThing...'
 }
 
+/**
+ * Ready with a music source: the banner and the customise screens.
+ * Otherwise the status page, with the one next step for the CarThing's state.
+ */
 const Home: React.FC = () => {
-  const navigate = useNavigate()
-  const { devMode } = useContext(DevModeContext)
-  const { setModalOpen } = useContext(ModalContext)
-  const { channel } = useContext(ChannelContext)
-  const [hasCustomClient, setHasCustomClient] = useState(false)
+  const carThing = useCarThing()
+  const [source, , sourceLoaded] = useSetting<string | null>('playbackHandler', null)
 
-  // start on the settings page if the CarThing was ready last time, so
-  // launching doesn't flash the status page
-  const [carThingState, setCarThingState] = useState<CarThingState | null>(
-    () => {
-      try {
-        return localStorage.getItem('lastCarThingState') === CarThingState.Ready
-          ? CarThingState.Ready
-          : null
-      } catch {
-        return null
-      }
-    }
-  )
-  const carThingStateRef = useRef(carThingState)
-  const [needsPlaybackSetup, setNeedsPlaybackSetup] = useState(false)
+  if (!sourceLoaded) return null
 
-  useEffect(() => {
-    window.api.getStorageValue('setupComplete').then(setupComplete => {
-      if (!setupComplete) navigate('/setup')
-    })
-
-    const removeListener = window.api.on('carThingState', async s => {
-      const state = s as CarThingState
-
-      setCarThingState(state)
-      carThingStateRef.current = state
-      try {
-        localStorage.setItem('lastCarThingState', state)
-      } catch {
-        /* ignore */
-      }
-    })
-
-    const stateTimeout = setTimeout(() => {
-      if (carThingStateRef.current !== null) return
-
-      window.api.triggerCarThingStateUpdate()
-    }, 200)
-
-    window.api.getStorageValue('playbackHandler').then(handler => {
-      if (handler === null) setNeedsPlaybackSetup(true)
-    })
-
-    return () => {
-      removeListener()
-      clearTimeout(stateTimeout)
-    }
-  }, [])
-
-  const updateHasCustomClient = async () =>
-    setHasCustomClient(await window.api.hasCustomClient())
-
-  useEffect(() => {
-    updateHasCustomClient()
-  }, [devMode])
-
-  // the banner stays in the same place in both layouts, so dismissing it
-  // holds even when the CarThing state changes
-  // ready means there's nothing to report: go straight to the settings
-  if (carThingState === CarThingState.Ready && !needsPlaybackSetup)
+  if (carThing === 'ready' && source !== null) {
     return (
       <div className={styles.page}>
         <UpdateBanner />
@@ -95,77 +37,38 @@ const Home: React.FC = () => {
         </div>
       </div>
     )
+  }
 
   return (
     <div className={styles.page}>
       <UpdateBanner />
-      <div className={styles.home}>
-        <img src={channel === 'nightly' ? iconNightly : icon} alt="" />
-        <h1>VibeThing{channel === 'nightly' ? ' Nightly' : ''}</h1>
+      <main className={styles.home}>
+        <img src={icon} alt="" className={styles.icon} />
+        <h1>VibeThing</h1>
         <div className={styles.status}>
-          {carThingState === CarThingState.NotFound ? (
+          {carThing === 'ready' ? (
             <>
-              <p>
-                CarThing not found. Please reconnect it to your computer, or
-                run setup again.
-              </p>
-              <button data-type="primary" onClick={() => navigate('/setup')}>
-                Setup <span className="material-icons">arrow_forward</span>
-              </button>
-            </>
-          ) : carThingState === CarThingState.NotInstalled ? (
-            <>
-              <p>CarThing found, but the app is not installed.</p>
-              <button data-type="primary" onClick={() => navigate('/setup')}>
-                Setup <span className="material-icons">arrow_forward</span>
-              </button>
-            </>
-          ) : carThingState === CarThingState.Installing ? (
-            <p>
-              CarThing found, but the app is not installed. Installing...
-            </p>
-          ) : carThingState === CarThingState.Ready ? (
-            <>
-              <p>CarThing is ready!</p>
-              <button data-type="primary" onClick={() => setModalOpen('customize', true)}>
-                Customize screens & buttons{' '}
-                <span className="material-icons">dashboard_customize</span>
-              </button>
+              <p>Choose where your music comes from.</p>
+              <Button variant="primary" icon="arrow_forward" onClick={() => goSetup('music')}>
+                Choose
+              </Button>
             </>
           ) : (
-            <p>Checking for CarThing...</p>
+            <>
+              <p className={styles.line}>
+                {carThing === 'installing' || carThing === 'unknown' ? <Spinner /> : null}
+                {STATUS[carThing]}
+              </p>
+              {carThing === 'not_found' || carThing === 'not_installed' ? (
+                <Button variant="primary" icon="arrow_forward" onClick={() => goSetup()}>
+                  Set up
+                </Button>
+              ) : null}
+            </>
           )}
-          {carThingState !== CarThingState.Ready && (
-            <button onClick={() => setModalOpen('customize', true)}>
-              Customize anyway
-            </button>
-          )}
+          <Button onClick={() => openSheet('customize')}>Customize anyway</Button>
         </div>
-        {needsPlaybackSetup && carThingState === CarThingState.Ready ? (
-          <div className={styles.notice}>
-            <p>You have not set up a playback handler yet!</p>
-            <button onClick={() => navigate('/setup?step=3')}>
-              Set up now
-            </button>
-          </div>
-        ) : null}
-        {devMode && hasCustomClient ? (
-          <div className={styles.notice} data-type="info">
-            <p>
-              <span className="material-icons">info</span>
-              You have a custom client installed!
-            </p>
-            <button
-              className={styles.delete}
-              onClick={() =>
-                window.api.removeCustomClient().then(updateHasCustomClient)
-              }
-            >
-              Remove
-            </button>
-          </div>
-        ) : null}
-      </div>
+      </main>
     </div>
   )
 }

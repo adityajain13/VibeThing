@@ -8,7 +8,7 @@
 export const isPreview =
   typeof location !== 'undefined' && new URLSearchParams(location.search).has('preview')
 
-export const PREVIEW_MESSAGE = 'glancething-preview'
+export const PREVIEW_MESSAGE = 'vibething-preview'
 
 export interface PreviewMessage {
   source: typeof PREVIEW_MESSAGE

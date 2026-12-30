@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 
-import Switch from '@/components/Switch/Switch.js'
+import Switch from '@/ui/Switch.js'
 
 import type { WeatherLocation } from '@/types/Config.js'
 

@@ -1,12 +1,12 @@
 import { timer } from '@/lib/timerStore.ts'
 import { useContext, useEffect, useRef } from 'react'
 
-import { AppBlurContext } from '@/contexts/AppBlurContext.tsx'
 import { ConfigContext } from '@/contexts/ConfigContext.tsx'
 import { MediaContext } from '@/contexts/MediaContext.tsx'
 import { UIContext } from '@/contexts/UIContext.tsx'
 
 import { useRunAction } from '@/lib/useRunAction.ts'
+import { useCovered } from '@/lib/overlay.ts'
 
 import { PresetKey } from '@/types/Config.js'
 
@@ -27,7 +27,7 @@ function isIdle() {
 const InputController: React.FC = () => {
   const config = useContext(ConfigContext)
   const ui = useContext(UIContext)
-  const { blurred } = useContext(AppBlurContext)
+  const blurred = useCovered()
   const { actions } = useContext(MediaContext)
   const run = useRunAction()
 

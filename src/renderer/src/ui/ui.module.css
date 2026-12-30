@@ -1,0 +1,267 @@
+/* Shared parts for every window. Colours come from the tokens in index.css (see DESIGN.md). */
+
+/* buttons: secondary by default; primary and danger come from index.css via data-type */
+.button {
+  min-height: 44px;
+  padding: 0 16px;
+  white-space: nowrap;
+  gap: 6px;
+}
+
+.button > .material-icons {
+  font-size: 20px;
+}
+
+.button[data-variant='delete'] {
+  border-color: transparent;
+  background-color: transparent;
+  color: var(--warn-light);
+}
+
+.button[data-variant='delete']:hover {
+  background-color: var(--line);
+}
+
+.button[data-variant='icon'] {
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  border-color: transparent;
+}
+
+.button[data-variant='icon']:hover {
+  background-color: var(--line);
+}
+
+/* sheets: a centred panel over a plain dim backdrop */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(0, 0, 0, 0.6);
+  animation: fade 150ms ease;
+}
+
+.sheet {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background-color: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+  animation: rise 200ms ease;
+}
+
+.sheet:focus {
+  outline: none;
+}
+
+.sheetHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 14px 10px 20px;
+}
+
+.sheetHeader h2 {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* settings rows: text on the left, control on the right */
+.field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+}
+
+/* native select, kept dark to match the inputs */
+.select {
+  min-height: 36px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid var(--field-edge);
+  background-color: var(--field);
+  color: var(--text);
+  font: inherit;
+}
+
+.select:focus-visible {
+  outline: 2px solid var(--fern);
+  outline-offset: 2px;
+}
+
+.field[data-stacked] {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.fieldText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.label {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.note {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  max-width: 100%;
+}
+
+.field[data-stacked] .control {
+  flex-shrink: 1;
+}
+
+.inputRow {
+  display: flex;
+  gap: 8px;
+}
+
+.inputRow input {
+  flex: 1;
+  min-width: 0;
+  user-select: text;
+}
+
+/* switch: 44 by 26, fern when on, outlined field when off */
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 26px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.switch[data-disabled] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.switch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.track {
+  position: absolute;
+  inset: 0;
+  border-radius: 13px;
+  background-color: var(--field);
+  border: 1px solid var(--field-edge);
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background-color: var(--muted);
+  transition: transform 150ms ease, background-color 150ms ease;
+}
+
+.switch input:checked + .track {
+  background-color: var(--fern);
+  border-color: var(--fern);
+}
+
+.switch input:checked + .track .knob {
+  transform: translateX(18px);
+  background-color: var(--ink);
+}
+
+.switch input:focus-visible + .track {
+  outline: 2px solid var(--fern);
+  outline-offset: 2px;
+}
+
+/* one line of feedback: fern for success, red only for errors */
+.status {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.status > .material-icons {
+  font-size: 18px;
+  margin-top: -1px;
+}
+
+.status[data-tone='ok'] {
+  color: var(--fern-light);
+}
+
+.status[data-tone='error'] {
+  color: var(--warn-light);
+}
+
+.spinner {
+  flex-shrink: 0;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 2px solid var(--field-edge);
+  border-top-color: var(--fern);
+  animation: spin 800ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}

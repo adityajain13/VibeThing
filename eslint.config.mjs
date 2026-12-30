@@ -1,29 +1,12 @@
-import js from '@eslint/js'
-import globals from 'globals'
-import tseslint from 'typescript-eslint'
-import { defineConfig, globalIgnores } from 'eslint/config'
 import react from 'eslint-plugin-react'
+import { defineConfig, globalIgnores } from 'eslint/config'
+import tseslint from 'typescript-eslint'
 
 export default defineConfig([
-  globalIgnores(['node_modules/', 'dist/', 'out/', 'client/']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    plugins: { js, react },
-    extends: ['js/recommended'],
-    languageOptions: {
-      globals: globals.browser
-    }
-  },
+  // the CarThing client has its own config; setup/ is Rust
+  globalIgnores(['client/', 'setup/', 'dist/', 'out/']),
   tseslint.configs.recommended,
   react.configs.flat.recommended,
-  {
-    rules: {
-      // 'no-async-promise-executor': 'off',
-      // '@typescript-eslint/no-explicit-any': 'off'
-      'react/react-in-jsx-scope': 'off'
-    },
-    settings: {
-      react: { version: 'detect' }
-    }
-  }
+  react.configs.flat['jsx-runtime'],
+  { settings: { react: { version: 'detect' } } }
 ])

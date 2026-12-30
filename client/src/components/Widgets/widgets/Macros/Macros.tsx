@@ -5,30 +5,23 @@ import type { KeyboardEvent } from 'react'
 import BaseWidget from '../BaseWidget/BaseWidget.tsx'
 
 import { ConfigContext } from '@/contexts/ConfigContext.tsx'
-import { SocketContext } from '@/contexts/SocketContext.tsx'
 
+import { useMessage } from '@/lib/link.ts'
 import { useRunAction } from '@/lib/useRunAction.ts'
 
 import styles from './Macros.module.css'
 
 const Macros: React.FC = () => {
   const { macros } = useContext(ConfigContext)
-  const { socket } = useContext(SocketContext)
   const run = useRunAction()
   const rootRef = useRef<HTMLDivElement>(null)
   const [selected, setSelected] = useState(0)
   const showNames = useOption('macros', 'showNames')
   const [flash, setFlash] = useState<{ id: string; ok: boolean } | null>(null)
 
-  useEffect(() => {
-    if (!socket) return
-    const listener = (e: MessageEvent) => {
-      const { type, action, data } = JSON.parse(e.data)
-      if (type === 'macros' && action === 'result') setFlash(data)
-    }
-    socket.addEventListener('message', listener)
-    return () => socket.removeEventListener('message', listener)
-  }, [socket])
+  useMessage('macros', (data, action) => {
+    if (action === 'result') setFlash(data as { id: string; ok: boolean })
+  })
 
   useEffect(() => {
     if (!flash) return

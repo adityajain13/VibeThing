@@ -1,6 +1,7 @@
-import React, { useContext, useEffect, useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 
-import { ModalContext } from '@/contexts/ModalContext.js'
+import { closeSheet, useNav } from '@/app/nav.js'
+import { useSheetFocus } from '@/ui/Sheet.js'
 
 import type { ClientConfig, Macro } from '@/types/Config.js'
 
@@ -72,8 +73,11 @@ function cleanConfig(config: ClientConfig): ClientConfig {
  * main page whenever the CarThing is ready.
  */
 const Customize: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
-  const { openModals, setModalOpen } = useContext(ModalContext)
-  const open = embedded || openModals.includes('customize')
+  const { sheet } = useNav()
+  const open = embedded || sheet === 'customize'
+  const boxRef = useRef<HTMLDivElement>(null)
+  // as a modal it takes focus, Escape closes it, and focus goes back afterwards
+  useSheetFocus(open && !embedded, boxRef, closeSheet)
 
   const [tab, setTab] = useState<Tab>('screens')
   const [config, setConfig] = useState<ClientConfig | null>(null)
@@ -85,7 +89,7 @@ const Customize: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
   const macrosDirty = useRef(false)
 
   // embedded: pick up shortcut changes made in the Shortcuts modal
-  const otherModalOpen = embedded && openModals.length > 0
+  const otherModalOpen = embedded && sheet !== null
   useEffect(() => {
     if (!embedded || otherModalOpen) return
     window.api.getShortcuts().then(a => setApps((a as Shortcut[]) ?? []))
@@ -141,7 +145,7 @@ const Customize: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
   }, [embedded])
 
   function onClickBackground(e: React.MouseEvent<HTMLDivElement>) {
-    if (!embedded && e.target === e.currentTarget) setModalOpen('customize', false)
+    if (!embedded && e.target === e.currentTarget) closeSheet()
   }
 
   return (
@@ -151,7 +155,7 @@ const Customize: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
       data-embedded={embedded}
       onClick={onClickBackground}
     >
-      <div className={styles.box}>
+      <div ref={boxRef} className={styles.box} tabIndex={-1}>
         <header
           className={styles.header}
           style={embedded && titlebarGap ? { paddingRight: titlebarGap + 6 } : undefined}
@@ -181,7 +185,8 @@ const Customize: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
           {!embedded && (
             <button
               className={styles.close}
-              onClick={() => setModalOpen('customize', false)}
+              aria-label="Close"
+              onClick={closeSheet}
             >
               <span className="material-icons">close</span>
             </button>

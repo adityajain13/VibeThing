@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { isNewer } from '../src/main/lib/versions'
+import { isNewer } from '../src/main/features/versions'
 
 describe('isNewer', () => {
   it('compares each part as a number, so 0.0.34 is newer than 0.0.33', () => {

@@ -18,12 +18,12 @@ vi.mock('electron', () => ({
   BrowserWindow: { getFocusedWindow: () => null }
 }))
 
-vi.mock('../src/main/lib/storage.js', () => ({
-  getStorageValue: (key: string) => (store.has(key) ? store.get(key) : null),
-  setStorageValue: (key: string, value: unknown) => store.set(key, value)
+vi.mock('../src/main/core/store.js', () => ({
+  get: (key: string) => (store.has(key) ? store.get(key) : null),
+  set: (key: string, value: unknown) => store.set(key, value)
 }))
 
-import { exportSettings, importSettings } from '../src/main/lib/backup'
+import { exportSettings, importSettings } from '../src/main/features/backup'
 
 const userData = () => path.join(env.root, 'userData')
 const exportFile = () => path.join(env.root, 'export.json')
@@ -98,6 +98,11 @@ describe('importSettings', () => {
     expect(store.has('socketPassword')).toBe(false)
     expect(store.has('playbackConfig.spotify')).toBe(false)
     expect(store.has('notARealSetting')).toBe(false)
+  })
+
+  it('marks new exports as VibeThing settings', async () => {
+    writeBackup({ format: 'vibething-settings', version: 1, settings: { brightness: 0.4 } })
+    expect(await importSettings()).toMatchObject({ ok: true, count: 1 })
   })
 
   it('rejects a file with the wrong format id and changes nothing', async () => {

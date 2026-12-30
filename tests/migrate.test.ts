@@ -15,7 +15,7 @@ vi.mock('electron', () => ({
   BrowserWindow: { getFocusedWindow: () => null }
 }))
 
-import { migrateFromGlanceThing } from '../src/main/lib/migrate'
+import { migrateFromGlanceThing } from '../src/main/features/migrate'
 
 const source = () => path.join(env.appData, 'GlanceThing')
 const readTarget = () => JSON.parse(fs.readFileSync(path.join(env.target, 'storage.json'), 'utf8'))

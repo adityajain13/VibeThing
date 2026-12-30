@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react'
 
-import { SocketContext } from './SocketContext.tsx'
+import { on, send, useLink } from '@/lib/link.ts'
 
 const TOPICS = ['weather', 'system', 'calendar', 'mixer', 'notifications'] as const
 export type Topic = (typeof TOPICS)[number]
@@ -23,22 +23,18 @@ const TopicsContext = createContext<TopicsContextProps>({
  * needs, so nothing is polled on the PC for widgets that aren't on screen.
  */
 const TopicsContextProvider = ({ children }: { children: React.ReactNode }) => {
-  const { ready, socket } = useContext(SocketContext)
+  const { ready } = useLink()
   const [data, setData] = useState<Partial<Record<Topic, unknown>>>({})
   const [wanted, setWantedState] = useState<Topic[]>([])
   // topics wanted by components regardless of the screen, with a count of who wants them
   const [extra, setExtra] = useState<Partial<Record<Topic, number>>>({})
 
   useEffect(() => {
-    if (!ready || !socket) return
-    const listener = (e: MessageEvent) => {
-      const { type, data } = JSON.parse(e.data)
-      if (!(TOPICS as readonly string[]).includes(type)) return
-      setData(d => ({ ...d, [type]: data }))
-    }
-    socket.addEventListener('message', listener)
-    return () => socket.removeEventListener('message', listener)
-  }, [ready, socket])
+    const offs = TOPICS.map(topic =>
+      on(topic, data => setData(d => ({ ...d, [topic]: data })))
+    )
+    return () => offs.forEach(off => off())
+  }, [])
 
   const want = useCallback((topic: Topic) => {
     setExtra(e => ({ ...e, [topic]: (e[topic] ?? 0) + 1 }))
@@ -61,9 +57,8 @@ const TopicsContextProvider = ({ children }: { children: React.ReactNode }) => {
   const wantedKey = [...allWanted].sort().join(',')
 
   useEffect(() => {
-    if (!ready || !socket) return
-    socket.send(JSON.stringify({ type: 'subscribe', data: wantedKey ? wantedKey.split(',') : [] }))
-  }, [ready, socket, wantedKey])
+    if (ready) send('subscribe', wantedKey ? wantedKey.split(',') : [])
+  }, [ready, wantedKey])
 
   return (
     <TopicsContext.Provider value={{ data, setWanted: setWantedState, want }}>

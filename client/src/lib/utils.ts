@@ -1,10 +1,3 @@
-import axios from 'axios'
-
-export async function getSocketPassword() {
-  const res = await axios.get('./ws-password')
-  return res.data.replace('\n', '')
-}
-
 export function formatTime(ms: number) {
   const seconds = Math.floor(ms / 1000)
   const minutes = Math.floor(seconds / 60)

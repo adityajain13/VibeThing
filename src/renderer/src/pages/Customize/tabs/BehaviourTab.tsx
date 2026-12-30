@@ -1,6 +1,6 @@
 import React from 'react'
 
-import Switch from '@/components/Switch/Switch.js'
+import Switch from '@/ui/Switch.js'
 
 import type { Behaviour, ClientConfig } from '@/types/Config.js'
 

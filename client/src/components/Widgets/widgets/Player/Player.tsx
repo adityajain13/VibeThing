@@ -1,9 +1,11 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 
-import { activeLyricIndex, MediaContext, usePosition } from '@/contexts/MediaContext.tsx'
+import { MediaContext } from '@/contexts/MediaContext.tsx'
 import { ConfigContext } from '@/contexts/ConfigContext.tsx'
 import { UIContext } from '@/contexts/UIContext.tsx'
+
+import { activeLyricIndex, usePosition } from '@/lib/position.ts'
 
 import BaseWidget from '../BaseWidget/BaseWidget.tsx'
 import Progress from '@/components/Progress/Progress.tsx'

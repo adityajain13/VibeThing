@@ -1,0 +1,70 @@
+.overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 15;
+
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+
+  background: rgba(0, 0, 0, 0.5);
+  animation: appear 300ms ease;
+}
+
+.overlay img {
+  width: 150px;
+  height: 150px;
+  object-fit: cover;
+  margin-bottom: 1rem;
+}
+
+.overlay > span {
+  font-size: 50px;
+  margin-bottom: 1rem;
+}
+
+.title {
+  color: white;
+  font-size: 2rem;
+  margin-top: 1rem;
+  max-width: 600px;
+}
+
+.note {
+  color: var(--muted);
+  font-size: 1.25rem;
+  margin-top: 0.5rem;
+  max-width: 600px;
+}
+
+.spinner {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 10px solid rgba(var(--accent-rgb), 0.5);
+  border-top-color: var(--accent);
+  animation: spin 500ms linear infinite;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

@@ -9,7 +9,7 @@ import {
   readableApp,
   SeenToasts,
   toastKey
-} from '../src/main/lib/widgets/toasts'
+} from '../src/main/features/widgets/toasts'
 
 const googleMessages = `<toast launch="0"><visual><binding template="ToastGeneric">
   <text>Alex</text>

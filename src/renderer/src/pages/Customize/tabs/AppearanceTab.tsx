@@ -1,8 +1,8 @@
-import React, { useContext, useEffect, useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 
-import { ModalContext } from '@/contexts/ModalContext.js'
+import { openSheet } from '@/app/nav.js'
 
-import Switch from '@/components/Switch/Switch.js'
+import Switch from '@/ui/Switch.js'
 
 import type { ClientConfig, Macro, PlayerLayout, Screen } from '@/types/Config.js'
 
@@ -27,8 +27,8 @@ interface Props {
   update: Updater<ClientConfig>
 }
 
-const PREVIEW_URL = 'gtpreview://app/usr/share/qt-superbird-app/webapp/index.html?preview'
-const PREVIEW_MESSAGE = 'glancething-preview'
+const PREVIEW_URL = 'vibepreview://app/usr/share/qt-superbird-app/webapp/index.html?preview'
+const PREVIEW_MESSAGE = 'vibething-preview'
 
 export const DEFAULT_PLAYER: PlayerLayout = {
   layout: 'auto',
@@ -92,7 +92,6 @@ const AppearanceTab: React.FC<Props> = ({ config, macros, update }) => {
   const [groupId, setGroupId] = useState('player')
   const [fsView, setFsView] = useState<'cover' | 'queue'>('cover')
 
-  const { setModalOpen } = useContext(ModalContext)
   const group = GROUPS.find(g => g.id === groupId) ?? TEXT_GROUPS[0]
   const p = { ...DEFAULT_PLAYER, ...(config.player ?? {}) }
   const text = config.text ?? {}
@@ -352,7 +351,7 @@ const AppearanceTab: React.FC<Props> = ({ config, macros, update }) => {
             <div className={styles.card}>
               <h3>Your shortcuts</h3>
               <p className={styles.help}>Add, remove or change the apps this widget opens on your PC.</p>
-              <button className={styles.primaryBtn} onClick={() => setModalOpen('shortcuts', true)}>
+              <button className={styles.primaryBtn} onClick={() => openSheet('shortcuts')}>
                 <span className="material-icons">apps</span>
                 Manage app shortcuts
               </button>

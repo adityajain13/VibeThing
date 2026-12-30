@@ -1,210 +1,104 @@
-import React, { useContext, useEffect, useRef, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 
-import { ModalContext } from '@/contexts/ModalContext.js'
+import Sheet from '@/ui/Sheet.js'
+import { closeSheet } from '@/app/nav.js'
 
+import ShortcutForm, { type Shortcut } from './ShortcutForm.js'
 import styles from './Shortcuts.module.css'
 
-interface Shortcut {
-  id: string
-  command: string
+const MAX_SHORTCUTS = 8
+
+// the picture URL carries a version so a changed picture is not served from the cache
+const pictureUrl = (id: string, version: number) => `shortcut://${id}?v=${version}`
+
+interface ShortcutsProps {
+  open: boolean
 }
 
-const Shortcuts: React.FC = () => {
-  const { openModals, setModalOpen } = useContext(ModalContext)
-  const uploadImageRef = useRef<HTMLImageElement>(null)
-
-  function onClickBackground(e: React.MouseEvent<HTMLDivElement>) {
-    if (e.target === e.currentTarget) {
-      setModalOpen('shortcuts', false)
-    }
-  }
-
-  const [shortcuts, setShortcuts] = useState<Shortcut[] | null>(null)
-
-  const [adding, setAdding] = useState<boolean>(false)
-  const [newShortcutCommand, setNewShortcutCommand] = useState<string>('')
-  const [hasSetImage, setHasSetImage] = useState(false)
-
-  const [editing, setEditing] = useState<boolean>(false)
-  const [editingShortcut, setEditingShortcut] = useState<Shortcut>({
-    id: '',
-    command: ''
-  })
+/** Up to eight picture buttons for the CarThing. The form is shared by add and edit */
+const Shortcuts: React.FC<ShortcutsProps> = ({ open }) => {
+  const [list, setList] = useState<Shortcut[] | null>(null)
+  const [versions, setVersions] = useState<Record<string, number>>({})
+  // null: no form. shortcut null: adding a new one (its picture waits under 'new')
+  const [form, setForm] = useState<{ shortcut: Shortcut | null } | null>(null)
 
   useEffect(() => {
-    window.api.getShortcuts().then(shortcuts => {
-      setShortcuts(shortcuts)
+    if (!open) return
+    setForm(null)
+    window.api.getShortcuts().then(s => setList(s ?? []))
+  }, [open])
+
+  function close() {
+    // an unsaved new picture is thrown away with the sheet
+    if (form && form.shortcut === null) window.api.removeNewShortcutImage()
+    closeSheet()
+  }
+
+  function onSaved(shortcut: Shortcut) {
+    setVersions(v => ({ ...v, [shortcut.id]: Date.now() }))
+    setList(current => {
+      const items = current ?? []
+      return items.some(s => s.id === shortcut.id)
+        ? items.map(s => (s.id === shortcut.id ? shortcut : s))
+        : [...items, shortcut]
     })
-  }, [])
-
-  async function addShortcut(command: string) {
-    if (!command) return
-
-    const id = crypto.randomUUID()
-
-    const shortcut: Shortcut = {
-      id,
-      command
-    }
-
-    await window.api.addShortcut(shortcut)
-
-    setShortcuts(shortcuts => [...(shortcuts || []), shortcut])
-
-    setAdding(false)
-    setNewShortcutCommand('')
-    uploadImageRef.current!.src = ''
-    setHasSetImage(false)
+    setForm(null)
   }
 
-  async function removeShortcut(id: string) {
-    await window.api.removeShortcut(id)
-
-    setShortcuts(
-      shortcuts => shortcuts && shortcuts.filter(s => s.id !== id)
-    )
-
-    setEditing(false)
+  function onDeleted(id: string) {
+    setList(current => (current ?? []).filter(s => s.id !== id))
+    setForm(null)
   }
 
-  async function updateShortcut(shortcut: Shortcut) {
-    await window.api.updateShortcut(shortcut)
-
-    setShortcuts(
-      shortcuts =>
-        shortcuts &&
-        shortcuts.map(s => (s.id === shortcut.id ? shortcut : s))
-    )
-
-    setEditing(false)
-  }
-
-  async function handleAddShortcutClose() {
-    window.api.removeNewShortcutImage()
-    setAdding(false)
-    setNewShortcutCommand('')
-    uploadImageRef.current!.src = ''
-    setHasSetImage(false)
-  }
+  const shown = list ?? []
 
   return (
-    <div
-      className={styles.shortcuts}
-      data-open={openModals.includes('shortcuts')}
-      onClick={onClickBackground}
-    >
-      {shortcuts ? (
-        <div className={styles.grid}>
-          {shortcuts.map(shortcut => (
-            <div
-              className={styles.shortcut}
-              key={shortcut.id}
-              onClick={() => {
-                setEditing(true)
-                setEditingShortcut(shortcut)
-              }}
-            >
-              <img src={`shortcut://${shortcut.id}`} />
-            </div>
-          ))}
-          {shortcuts.length < 8 ? (
-            <div
-              className={styles.shortcut}
-              data-type="add"
-              onClick={() => setAdding(true)}
-            >
-              <span className="material-icons">add</span>
-            </div>
-          ) : null}
-        </div>
-      ) : null}
-      <div
-        className={styles.modal}
-        data-shown={adding}
-        onClick={e =>
-          e.target === e.currentTarget && handleAddShortcutClose()
-        }
-      >
-        <div className={styles.modalContent}>
-          <h1>
-            Add Shortcut
-            <button onClick={() => handleAddShortcutClose()}>
-              <span className="material-icons">close</span>
-            </button>
-          </h1>
-          <button
-            className={styles.uploadImage}
-            onClick={async () => {
-              const res = await window.api.uploadShortcutImage('new')
-              if (!res) return
-              uploadImageRef.current!.src = `shortcut://new?${Date.now()}`
-              setHasSetImage(true)
-            }}
-          >
-            <img ref={uploadImageRef} alt="" />
-            <span className={styles.hint}>
-              <span className="material-icons">upload</span>
-              Image
-            </span>
-          </button>
-          <input
-            type="text"
-            placeholder="Command"
-            value={newShortcutCommand}
-            onChange={e => setNewShortcutCommand(e.target.value)}
+    <Sheet open={open} title="Shortcuts" width={560} height={420} onClose={close}>
+      <div className={styles.body}>
+        {form ? (
+          <ShortcutForm
+            existing={form.shortcut}
+            version={form.shortcut ? (versions[form.shortcut.id] ?? 0) : 0}
+            onSaved={onSaved}
+            onDeleted={() => onDeleted(form.shortcut?.id ?? '')}
+            onCancel={() => setForm(null)}
           />
-          <div className={styles.buttons}>
-            <button
-              data-type="primary"
-              onClick={() => addShortcut(newShortcutCommand)}
-              disabled={!newShortcutCommand || !hasSetImage}
-            >
-              Add
-            </button>
-          </div>
-        </div>
+        ) : (
+          <>
+            <p className={styles.intro}>
+              Up to eight. Pressing one on the CarThing runs its command on this PC.
+            </p>
+            <div className={styles.grid}>
+              {shown.map(shortcut => (
+                <button
+                  key={shortcut.id}
+                  type="button"
+                  className={styles.tile}
+                  aria-label={`Edit ${shortcut.command}`}
+                  onClick={() => setForm({ shortcut })}
+                >
+                  <img src={pictureUrl(shortcut.id, versions[shortcut.id] ?? 0)} alt="" />
+                  <span className={styles.caption}>{shortcut.command}</span>
+                </button>
+              ))}
+              {list && shown.length < MAX_SHORTCUTS ? (
+                <button
+                  type="button"
+                  className={styles.add}
+                  aria-label="Add shortcut"
+                  onClick={() => setForm({ shortcut: null })}
+                >
+                  <span className="material-icons" aria-hidden="true">
+                    add
+                  </span>
+                </button>
+              ) : null}
+            </div>
+          </>
+        )}
       </div>
-      <div
-        className={styles.modal}
-        data-shown={editing}
-        onClick={e => e.target === e.currentTarget && setEditing(false)}
-      >
-        <div className={styles.modalContent}>
-          <h1>
-            Edit Shortcut
-            <button onClick={() => setEditing(false)}>
-              <span className="material-icons">close</span>
-            </button>
-          </h1>
-          <input
-            type="text"
-            placeholder="Command"
-            value={editingShortcut.command}
-            onChange={e =>
-              setEditingShortcut({
-                ...editingShortcut,
-                command: e.target.value
-              })
-            }
-          />
-          <div className={styles.buttons}>
-            <button
-              className={styles.delete}
-              onClick={() => removeShortcut(editingShortcut.id)}
-            >
-              Delete
-            </button>
-            <button
-              data-type="primary"
-              onClick={() => updateShortcut(editingShortcut!)}
-              disabled={!editingShortcut.command}
-            >
-              Save
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
+    </Sheet>
   )
 }
+
 export default Shortcuts

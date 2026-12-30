@@ -18,10 +18,10 @@
   flex: 1;
   min-height: 0;
   padding: 0 24px;
-  animation: appear 500ms ease;
+  animation: appear 400ms ease;
 }
 
-.home img {
+.icon {
   width: 128px;
   height: 128px;
   margin-bottom: 20px;
@@ -38,7 +38,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   text-align: center;
 }
 
@@ -46,49 +46,16 @@
   color: var(--muted);
 }
 
-.status button > span {
-  font-size: 24px;
-  margin-left: 5px;
-}
-
-.notice {
+.line {
   display: flex;
-  flex-direction: column;
   align-items: center;
   gap: 10px;
-  margin-top: 20px;
-  padding: 16px 20px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background-color: var(--surface);
-  text-align: center;
-}
-
-.notice p {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.notice p span {
-  color: var(--muted);
-}
-
-/* removing the custom client is a delete, so it is red text, not a red button */
-.notice button.delete {
-  color: var(--warn-light);
-  border-color: transparent;
-  background-color: transparent;
-}
-
-.notice button.delete:hover {
-  background-color: var(--line);
 }
 
 @keyframes appear {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;

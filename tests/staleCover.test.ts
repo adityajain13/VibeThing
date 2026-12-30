@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { StaleCoverGuard } from '../src/main/lib/playback/staleCover'
+import { StaleCoverGuard } from '../src/main/media/staleCover'
 
 const cover = (name: string) => Buffer.from(`image-${name}`)
 

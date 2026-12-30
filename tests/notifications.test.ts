@@ -20,13 +20,13 @@ vi.mock('electron', () => ({
   safeStorage: {}
 }))
 
-vi.mock('../src/main/lib/storage.js', () => ({
-  getStorageValue: (key: string) => (store.has(key) ? store.get(key) : null),
-  setStorageValue: (key: string, value: unknown) => store.set(key, value)
+vi.mock('../src/main/core/store.js', () => ({
+  get: (key: string) => (store.has(key) ? store.get(key) : null),
+  set: (key: string, value: unknown) => store.set(key, value)
 }))
 
-import { notificationsProvider, sendTestNotification, testNotificationAccess } from '../src/main/lib/widgets/notifications'
-import { registerProvider, setSubscriptions } from '../src/main/lib/topics'
+import { notificationsProvider, sendTestNotification, testNotificationAccess } from '../src/main/features/widgets/notifications'
+import { registerProvider, setSubscriptions } from '../src/main/server/topics'
 
 const realPlatform = Object.getOwnPropertyDescriptor(process, 'platform')
 const realLocal = process.env.LOCALAPPDATA

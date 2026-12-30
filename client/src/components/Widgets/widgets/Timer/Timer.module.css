@@ -5,11 +5,15 @@
 
 .modes {
   display: flex;
-  gap: 4px;
   align-self: flex-start;
   padding: 3px;
   border-radius: 999px;
   background: var(--panel-hi);
+}
+
+/* Chrome 69 has no gap in flex rows */
+.modes > * + * {
+  margin-left: 4px;
 }
 
 .modes button {
@@ -65,7 +69,11 @@
 .row {
   display: flex;
   align-items: center;
-  gap: 6px;
+}
+
+/* Chrome 69 has no gap in flex rows */
+.row > * + * {
+  margin-left: 6px;
 }
 
 .spacer {

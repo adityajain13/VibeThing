@@ -1,16 +1,16 @@
-import { useOption } from '@/lib/useOption.ts'
 import { useContext } from 'react'
 
 import { ConfigContext } from '@/contexts/ConfigContext.tsx'
-import { SocketContext } from '@/contexts/SocketContext.tsx'
 import { UIContext } from '@/contexts/UIContext.tsx'
 
+import { useLink } from '@/lib/link.ts'
+import { useOption } from '@/lib/useOption.ts'
 import { useServerTime } from '@/lib/useServerTime.ts'
 
 import styles from './Statusbar.module.css'
 
 const Statusbar: React.FC = () => {
-  const { ready } = useContext(SocketContext)
+  const { ready } = useLink()
   const { screens } = useContext(ConfigContext)
   const { screen, setScreen } = useContext(UIContext)
   const time = useServerTime()

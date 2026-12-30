@@ -16,12 +16,12 @@ vi.mock('electron', async () => {
 // Runs the real PowerShell/C# helper, so it only means something on Windows
 describe.skipIf(process.platform !== 'win32')('Windows helper', () => {
   const key = 'HKCU\\System\\GameConfigStore\\Children\\vibething-test'
-  let helper: (typeof import('../src/main/lib/windowsHelper.js'))['windowsHelper']
+  let helper: (typeof import('../src/main/features/windowsHelper.js'))['windowsHelper']
 
   beforeAll(async () => {
     // make this very process look like a game Windows' Game Bar knows about
     execFileSync('reg', ['add', key, '/v', 'MatchedExeFullPath', '/d', process.execPath, '/f'])
-    helper = (await import('../src/main/lib/windowsHelper.js')).windowsHelper
+    helper = (await import('../src/main/features/windowsHelper.js')).windowsHelper
   })
 
   afterAll(() => {

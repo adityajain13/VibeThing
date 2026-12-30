@@ -1,6 +1,6 @@
-import { useContext, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
-import { SocketContext } from '@/contexts/SocketContext.tsx'
+import { send, useLink, useMessage } from '@/lib/link.ts'
 import { useServerTime } from '@/lib/useServerTime.ts'
 
 import styles from './NightClock.module.css'
@@ -10,7 +10,7 @@ const PEEK_MS = 60 * 1000
 
 /** Night mode's dim, clock-only view. The PC decides when it's night. */
 const NightClock: React.FC = () => {
-  const { ready, socket } = useContext(SocketContext)
+  const { ready } = useLink()
   const time = useServerTime()
   const [night, setNight] = useState({ active: false, clockOnly: true })
   const [peeking, setPeeking] = useState(false)
@@ -27,15 +27,12 @@ const NightClock: React.FC = () => {
   }, [])
 
   useEffect(() => {
-    if (!ready || !socket) return
-    const listener = (e: MessageEvent) => {
-      const { type, data } = JSON.parse(e.data)
-      if (type === 'night' && data) setNight(data)
-    }
-    socket.addEventListener('message', listener)
-    socket.send(JSON.stringify({ type: 'night' }))
-    return () => socket.removeEventListener('message', listener)
-  }, [ready, socket])
+    if (ready) send('night')
+  }, [ready])
+
+  useMessage('night', data => {
+    if (data) setNight(data as { active: boolean; clockOnly: boolean })
+  })
 
   // any button press also peeks
   useEffect(() => {

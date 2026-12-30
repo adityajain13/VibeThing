@@ -2,8 +2,9 @@ import { useContext } from 'react'
 
 import { ConfigContext } from '@/contexts/ConfigContext.tsx'
 import { MediaContext } from '@/contexts/MediaContext.tsx'
-import { SocketContext } from '@/contexts/SocketContext.tsx'
 import { UIContext } from '@/contexts/UIContext.tsx'
+
+import { send } from '@/lib/link.ts'
 
 import { ButtonAction } from '@/types/Config.js'
 
@@ -16,7 +17,6 @@ export function focusWidget(index: number) {
 
 /** Executes a configured button action on the device */
 export function useRunAction() {
-  const { socket } = useContext(SocketContext)
   const { actions, playerDataRef } = useContext(MediaContext)
   const ui = useContext(UIContext)
   const config = useContext(ConfigContext)
@@ -42,13 +42,13 @@ export function useRunAction() {
         return ui.setFullscreen(ui.fullscreen === view ? null : view)
       }
       case 'lock':
-        socket?.send(JSON.stringify({ type: 'lock' }))
+        send('lock')
         return ui.toast('lock', 'Locked')
       case 'app':
-        return socket?.send(JSON.stringify({ type: 'apps', action: 'open', data: action.id }))
+        return send('apps', action.id, 'open')
       case 'macro': {
         const macro = config.macros.find(m => m.id === action.id)
-        socket?.send(JSON.stringify({ type: 'macros', action: 'run', data: action.id }))
+        send('macros', action.id, 'run')
         return ui.toast(macro?.icon ?? 'bolt', macro?.name ?? 'Macro')
       }
       case 'playback': {
