@@ -14,17 +14,17 @@
   gap: 5px;
 }
 
+/* icon buttons float over the page: 36px, round, with a field-edge outline */
 .actions button {
-  all: unset;
-  cursor: pointer;
-  display: flex;
-  transition: background 200ms ease;
-  padding: 10px;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
   border-radius: 50%;
+  background-color: var(--ink);
   -webkit-app-region: no-drag;
 }
 
 .actions button:hover {
-  opacity: 1;
-  background: #333;
+  background-color: var(--line);
 }

@@ -16,7 +16,7 @@
 
 .shortcuts[data-open='true'] {
   opacity: 1;
-  backdrop-filter: blur(5px);
+  background: rgba(0, 0, 0, 0.6);
   pointer-events: all;
 }
 
@@ -27,8 +27,9 @@
   align-items: center;
   flex-wrap: wrap;
   padding: 5px 0;
-  background: #111;
-  border-radius: 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
   transition: transform 200ms ease;
   transform: scale(1.05);
 }
@@ -45,7 +46,7 @@
   justify-content: center;
   cursor: pointer;
 
-  border: 2px solid transparent;
+  border: 1px solid var(--field-edge);
   outline: none;
   transition: 200ms ease;
 
@@ -56,7 +57,12 @@
 }
 
 .shortcut:hover {
-  border-color: rgba(73, 113, 94, 0.5);
+  background: var(--line);
+}
+
+.shortcut:focus-visible {
+  outline: 2px solid var(--fern);
+  outline-offset: 2px;
 }
 
 .shortcut img {
@@ -83,7 +89,7 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(0, 0, 0, 0.6);
   opacity: 0;
   pointer-events: none;
   transition: 200ms ease;
@@ -99,8 +105,9 @@
   flex-direction: column;
   gap: 10px;
   padding: 20px;
-  background: #111;
-  border-radius: 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
   width: 500px;
 }
 
@@ -108,14 +115,26 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
 }
 
 .modalContent h1 button {
-  all: unset;
-  display: flex;
-  align-items: center;
-  cursor: pointer;
-  transition: 200ms ease;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  color: var(--muted);
+}
+
+/* inline delete: red text, no fill */
+.delete {
+  color: var(--warn-light);
+}
+
+.delete:hover {
+  background: var(--line);
 }
 
 .buttons {
@@ -132,19 +151,20 @@
   flex-direction: column;
   cursor: pointer;
 
-  border: 2px solid rgba(73, 113, 94, 0.2);
+  border: 1px solid var(--field-edge);
   outline: none;
   transition: 200ms ease;
 
   padding: 10px;
   margin: 10px auto;
   width: fit-content;
+  min-height: 0;
 
   border-radius: 50%;
 }
 
 .uploadImage:hover {
-  border-color: rgba(73, 113, 94, 0.5);
+  background: var(--line);
 }
 
 .uploadImage img {
@@ -169,6 +189,7 @@
   justify-content: center;
   align-items: center;
   font-size: 14px;
+  color: var(--muted);
 }
 
 .uploadImage .hint > span {

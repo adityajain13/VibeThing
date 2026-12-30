@@ -1,0 +1,65 @@
+@font-face { font-family: Inter; font-weight: 400; src: url(inter-latin-400-normal.woff2); }
+@font-face { font-family: Inter; font-weight: 600; src: url(inter-latin-600-normal.woff2); }
+
+/* Atlas colours (DESIGN.md). The accent is fern, as decided for this installer. */
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  background: #0f1110;
+  color: #ecebe6;
+  font: 400 15px/1.5 Inter, system-ui, sans-serif;
+  border: 1px solid #262a27;
+  overflow: hidden;
+  user-select: none;
+  cursor: default;
+}
+.shelf { display: grid; place-items: center; background: #171a18; border-right: 1px solid #262a27; }
+.shelf img { width: 184px; height: 184px; }
+main { position: relative; display: flex; flex-direction: column; min-width: 0; }
+.bar { display: flex; justify-content: flex-end; height: 40px; flex: none; }
+.bar button { width: 46px; height: 40px; border: 0; background: none; color: #a9aca5; }
+.bar button:hover { background: #222624; color: #ecebe6; }
+.bar svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.4; }
+#close:hover { background: #f0959c; color: #0f1110; }
+
+form, section { flex: 1; display: flex; flex-direction: column; padding: 16px 40px 32px; min-width: 0; }
+[hidden] { display: none; }
+h1 { font-size: 34px; line-height: 1.15; font-weight: 600; letter-spacing: -0.02em; outline: none; }
+.lead { margin-top: 8px; color: #a9aca5; }
+
+fieldset { border: 0; padding: 0; margin-top: 24px; display: grid; gap: 14px; }
+label { display: flex; align-items: flex-start; gap: 12px; width: fit-content; }
+input { position: absolute; opacity: 0; }
+.box { flex: none; width: 20px; height: 20px; margin-top: 1px; border: 1px solid #3d443f; border-radius: 5px; background: #222624; }
+input:checked + .box {
+  border-color: #5fa85a;
+  background: #5fa85a url("tick.svg") center / 14px no-repeat;
+}
+
+.folder { display: flex; align-items: baseline; gap: 12px; margin-top: 26px; padding-top: 18px; border-top: 1px solid #262a27; font-size: 14px; }
+.folder output { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #a9aca5; }
+.asks { margin-top: 8px; font-size: 13px; color: #a9aca5; }
+.danger { margin-top: 16px; padding-left: 14px; border-left: 2px solid #f0959c; color: #f0959c; font-size: 14px; }
+.version { position: absolute; left: 0; width: 300px; bottom: 28px; text-align: center; font-size: 13px; color: #a9aca5; }
+#failed_text { font-size: 15px; color: #f0959c; }
+
+.end { display: flex; justify-content: flex-end; gap: 10px; margin-top: auto; }
+.end button { min-width: 112px; height: 44px; padding: 0 20px; border-radius: 8px; font: 600 15px Inter, system-ui, sans-serif; }
+.main { border: 0; background: #5fa85a; color: #0f1110; }
+.bad { border: 0; background: #e06c75; color: #0f1110; }
+.main:hover { background: #9fd19a; }
+.bad:hover { background: #f0959c; }
+.plain { border: 1px solid #3d443f; background: none; color: #ecebe6; }
+.plain:hover { background: #262a27; }
+.link { border: 0; background: none; padding: 4px 0; font: 400 14px Inter, system-ui, sans-serif; color: #9fd19a; }
+.link:hover { text-decoration: underline; }
+button:focus-visible, input:focus-visible + .box { outline: 2px solid #5fa85a; outline-offset: 2px; }
+.bar button:focus-visible { outline-offset: -2px; }
+
+.line { height: 4px; margin-top: 32px; border-radius: 2px; background: #262a27; overflow: hidden; }
+.line span { display: block; width: 35%; height: 100%; border-radius: 2px; background: #5fa85a; animation: along 1.4s ease-in-out infinite alternate; }
+@keyframes along { from { transform: translateX(0); } to { transform: translateX(186%); } }
+@media (prefers-reduced-motion: reduce) { .line span { animation: none; width: 100%; } }
+.unseen { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }

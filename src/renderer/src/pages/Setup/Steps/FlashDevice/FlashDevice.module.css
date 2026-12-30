@@ -15,7 +15,7 @@
 }
 
 .step {
-  color: #999;
+  color: var(--muted);
   text-transform: uppercase;
   font-size: 1rem;
   font-weight: 600;
@@ -35,20 +35,6 @@
   padding: 30px;
 }
 
-.buttons button {
-  all: unset;
-  padding: 8px 16px;
-  border-radius: 5px;
-  background-color: var(--brand);
-  cursor: pointer;
-  transition: opacity 200ms ease;
-  animation: appear 500ms ease;
-}
-
-.buttons button:hover {
-  opacity: 0.8;
-}
-
 .state {
   display: flex;
   flex-direction: column;
@@ -60,11 +46,11 @@
 
 .state span {
   font-size: 4rem;
-  color: var(--brand-tint);
+  color: var(--fern-light);
 }
 
 .state span[data-type='error'] {
-  color: #ff0000;
+  color: var(--warn-light);
 }
 
 .state p {

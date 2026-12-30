@@ -1,6 +1,6 @@
 name: Build VibeThing
 
-# Builds the Windows installer and portable zip, and puts both on a draft
+# Builds the Windows installer, the app folder and the portable zip, and puts them on a draft
 # release for the version in package.json, ready to publish.
 # Runs when the version changes on main, or by hand from the Actions tab.
 on:
@@ -34,23 +34,127 @@ jobs:
       - name: Build the client and the app
         run: npm run build:win
 
-      # a clean Windows machine: install silently, start the app, check it stays up
+      - name: Work out the version
+        id: version
+        shell: bash
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo for the installer
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            setup/target
+            setup/pack/target
+          key: ${{ runner.os }}-cargo-setup-${{ hashFiles('setup/Cargo.lock', 'setup/pack/Cargo.lock') }}
+
+      - name: Test the installer's code
+        working-directory: setup
+        run: cargo test --release
+
+      - name: Pack the app folder for the installer
+        shell: bash
+        run: cargo run --release --manifest-path setup/pack/Cargo.toml -- dist/win-unpacked dist/app.tar.zst
+
+      - name: Build the uninstaller, then the installer with both inside
+        shell: bash
+        env:
+          SETUP_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          app="$(cygpath -w "$PWD/dist/app.tar.zst")"
+          cd setup
+          cargo build --release
+          cp target/release/vibething-setup.exe ../dist/uninstall.exe
+          export SETUP_APP="$app" SETUP_UNINSTALLER="$(cygpath -w "$PWD/../dist/uninstall.exe")"
+          cargo build --release
+          cp target/release/vibething-setup.exe "../dist/VibeThing-$SETUP_VERSION-setup.exe"
+
+      - name: Write the update feed (latest.yml)
+        shell: bash
+        run: node scripts/make-latest.mjs "dist/VibeThing-${{ steps.version.outputs.version }}-setup.exe"
+
+      # a clean Windows machine: the published old version, then this build over it the way the
+      # updater runs it, then a fresh install into Program Files, each one removed again
       - name: Install and start it
         shell: pwsh
         run: |
-          $setup = Get-Item dist/VibeThing-*-setup.exe
-          Start-Process $setup.FullName -ArgumentList '/S' -Wait
-          $dir = "$env:LOCALAPPDATA\Programs\VibeThing"
-          if (-not (Test-Path "$dir\VibeThing.exe")) { Get-ChildItem "$env:LOCALAPPDATA\Programs"; throw 'VibeThing.exe was not installed' }
-          if (-not (Test-Path "$dir\Uninstall VibeThing.exe")) { throw 'No uninstaller, so auto-update would treat this as a portable copy' }
-          Get-Process VibeThing -ErrorAction SilentlyContinue | Stop-Process -Force
-          Start-Process "$dir\VibeThing.exe"
+          $ErrorActionPreference = 'Stop'
+          $version = node -p "require('./package.json').version"
+          $setup = (Resolve-Path "dist/VibeThing-$version-setup.exe").Path
+          $local = "$env:LOCALAPPDATA\Programs\VibeThing"
+          $program = Join-Path $env:ProgramW6432 'VibeThing'
+          $settings = Join-Path $env:APPDATA 'VibeThing'
+          $marker = Join-Path $settings 'keep-me.txt'
+          $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+
+          function Get-Entries {
+            Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' |
+              ForEach-Object { Get-ItemProperty $_.PSPath } |
+              Where-Object { $_.DisplayName -like 'VibeThing*' }
+          }
+          function Wait-Until([scriptblock]$test, [int]$seconds) {
+            $end = (Get-Date).AddSeconds($seconds)
+            while ((Get-Date) -lt $end) {
+              if (& $test) { return $true }
+              Start-Sleep -Milliseconds 500
+            }
+            return $false
+          }
+          function Test-RunPointsTo([string]$dir) {
+            $item = Get-ItemProperty $runKey -ErrorAction SilentlyContinue
+            if (-not $item) { return $false }
+            $hits = $item.PSObject.Properties | Where-Object { $_.Value -is [string] -and $_.Value -like "*$dir*" }
+            return (@($hits).Count -gt 0)
+          }
+
+          Write-Host "1. The published 0.0.33, silently"
+          $old = Join-Path $env:RUNNER_TEMP 'VibeThing-0.0.33-setup.exe'
+          Invoke-WebRequest -Uri 'https://github.com/adityajain13/VibeThing/releases/download/v0.0.33/VibeThing-0.0.33-setup.exe' -OutFile $old
+          $p = Start-Process $old -ArgumentList '/S' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "The old installer exited with $($p.ExitCode)" }
+          if (-not (Test-Path "$local\VibeThing.exe")) { Get-ChildItem "$env:LOCALAPPDATA\Programs"; throw 'The old version did not install' }
+          if (-not (Test-Path "$local\Uninstall VibeThing.exe")) { throw 'The old version left no uninstaller' }
+          New-Item -ItemType Directory -Force $settings | Out-Null
+          Set-Content -Path $marker -Value 'keep me'
+
+          Write-Host "2. This build over it, the way the updater runs it"
+          $p = Start-Process $setup -ArgumentList '--updated', '/S', '--force-run' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "The installer exited with $($p.ExitCode)" }
+          if (-not (Wait-Until { Get-Process VibeThing -ErrorAction SilentlyContinue } 60)) { throw 'VibeThing is not running after the update' }
+          $found = (Get-Item "$local\VibeThing.exe").VersionInfo.ProductVersion
+          if (-not $found.StartsWith($version)) { throw "VibeThing.exe is $found, not $version" }
+          $entries = @(Get-Entries)
+          if ($entries.Count -ne 1) { throw "Windows lists $($entries.Count) VibeThing entries, not one" }
+          if ($entries[0].DisplayVersion -ne $version) { throw "Windows lists $($entries[0].DisplayVersion), not $version" }
+          if (-not (Test-Path $marker)) { throw 'The settings marker went missing in the update' }
           Start-Sleep 45
           $log = Get-ChildItem $env:APPDATA -Recurse -Filter vibething.log -ErrorAction SilentlyContinue | Select-Object -First 1
           if ($log) { Get-Content $log.FullName -Tail 60 } else { Write-Host 'No log file found' }
           if (-not (Get-Process VibeThing -ErrorAction SilentlyContinue)) { throw 'VibeThing is not running 45 seconds after starting' }
           if (-not $log) { throw 'VibeThing started but wrote no log' }
-          Get-Process VibeThing | Stop-Process -Force
+
+          Write-Host "3. Uninstall, which keeps the settings"
+          $p = Start-Process "$local\Uninstall VibeThing.exe" -ArgumentList '/S' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "The uninstaller exited with $($p.ExitCode)" }
+          if (-not (Wait-Until { -not (Test-Path $local) } 60)) { throw "The folder is still there: $local" }
+          if (@(Get-Entries).Count -ne 0) { throw 'Windows still lists VibeThing' }
+          if (Test-RunPointsTo $local) { throw 'A start-with-Windows entry still points at VibeThing' }
+          if (-not (Test-Path $marker)) { throw 'An uninstall without the settings box deleted the settings' }
+
+          Write-Host "4. A fresh install into Program Files, silently"
+          $p = Start-Process $setup -ArgumentList '/S' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "The fresh install exited with $($p.ExitCode)" }
+          if (-not (Test-Path "$program\VibeThing.exe")) { throw "VibeThing.exe is not in $program" }
+          if (-not (Test-Path "$program\Uninstall VibeThing.exe")) { throw "No uninstaller in $program" }
+          $p = Start-Process "$program\Uninstall VibeThing.exe" -ArgumentList '/S' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "The Program Files uninstaller exited with $($p.ExitCode)" }
+          if (-not (Wait-Until { -not (Test-Path $program) } 60)) { throw "The folder is still there: $program" }
+          if (-not (Test-Path $marker)) { throw 'The settings were deleted by the Program Files uninstall' }
+          Write-Host "All install, update and uninstall checks passed."
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
@@ -58,11 +162,11 @@ jobs:
           name: vibething-windows-${{ github.sha }}
           path: |
             ./dist/VibeThing-*-setup.exe
-            ./dist/VibeThing-*-setup.exe.blockmap
             ./dist/VibeThing-*-win-x64.zip
             ./dist/latest.yml
 
       - name: Attach to a draft release
+        if: github.ref == 'refs/heads/main'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -82,4 +186,4 @@ jobs:
           else
             gh release edit "$TAG" --target "$GITHUB_SHA" --notes-file "$NOTES"
           fi
-          gh release upload "$TAG" "dist/VibeThing-$VERSION-setup.exe" "dist/VibeThing-$VERSION-setup.exe.blockmap" "dist/VibeThing-$VERSION-win-x64.zip" dist/latest.yml --clobber
+          gh release upload "$TAG" "dist/VibeThing-$VERSION-setup.exe" "dist/VibeThing-$VERSION-win-x64.zip" dist/latest.yml --clobber

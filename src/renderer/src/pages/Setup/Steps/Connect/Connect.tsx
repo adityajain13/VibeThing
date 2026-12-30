@@ -50,9 +50,9 @@ const Connect: React.FC<ConnectProps> = ({ onStepComplete }) => {
       ) : null}
       <div className={styles.buttons}>
         {state === State.Pending ? (
-          <button onClick={install}>Start</button>
+          <button data-type="primary" onClick={install}>Start</button>
         ) : state === State.Started ? (
-          <button onClick={onStepComplete}>Continue</button>
+          <button data-type="primary" onClick={onStepComplete}>Continue</button>
         ) : null}
       </div>
     </div>

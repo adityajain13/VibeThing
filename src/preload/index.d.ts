@@ -12,6 +12,7 @@ interface UpdateState {
   error?: string
   url?: string
   canInstall: boolean
+  needsPermission: boolean
 }
 
 declare global {

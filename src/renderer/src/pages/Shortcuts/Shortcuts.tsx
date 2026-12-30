@@ -155,6 +155,7 @@ const Shortcuts: React.FC = () => {
           />
           <div className={styles.buttons}>
             <button
+              data-type="primary"
               onClick={() => addShortcut(newShortcutCommand)}
               disabled={!newShortcutCommand || !hasSetImage}
             >
@@ -188,12 +189,13 @@ const Shortcuts: React.FC = () => {
           />
           <div className={styles.buttons}>
             <button
+              className={styles.delete}
               onClick={() => removeShortcut(editingShortcut.id)}
-              data-type="danger"
             >
               Delete
             </button>
             <button
+              data-type="primary"
               onClick={() => updateShortcut(editingShortcut!)}
               disabled={!editingShortcut.command}
             >

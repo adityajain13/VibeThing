@@ -54,7 +54,7 @@ const Spotify: React.FC<SpotifyProps> = ({ onStepComplete }) => {
         <p>You can choose to set it up again or skip this step.</p>
         <div className={styles.actions}>
           <button onClick={() => setHasSetup(false)}>Set up again</button>
-          <button onClick={onStepComplete}>Continue</button>
+          <button data-type="primary" onClick={onStepComplete}>Continue</button>
         </div>
       </div>
     </div>
@@ -189,9 +189,9 @@ const SpotifyAPISetup: React.FC<SpotifyAPISetupProps> = ({
           SpotifyAPISetupState.Error,
           SpotifyAPISetupState.Invalid
         ].includes(state) ? (
-          <button onClick={check}>Check</button>
+          <button data-type="primary" onClick={check}>Check</button>
         ) : [SpotifyAPISetupState.Valid].includes(state) ? (
-          <button onClick={complete}>Continue</button>
+          <button data-type="primary" onClick={complete}>Continue</button>
         ) : null}
       </div>
     </div>
@@ -320,6 +320,7 @@ const TokenSetup: React.FC<TokenSetupProps> = ({ onStepComplete }) => {
           TokenSetupState.Invalid
         ].includes(state) ? (
           <button
+            data-type="primary"
             onClick={check}
             disabled={state === TokenSetupState.Checking}
             data-hidden={state === TokenSetupState.Valid}
@@ -327,7 +328,7 @@ const TokenSetup: React.FC<TokenSetupProps> = ({ onStepComplete }) => {
             Check
           </button>
         ) : [TokenSetupState.Valid].includes(state) ? (
-          <button onClick={complete}>Continue</button>
+          <button data-type="primary" onClick={complete}>Continue</button>
         ) : null}
       </div>
     </div>

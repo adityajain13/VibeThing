@@ -363,7 +363,7 @@ const ScreensTab: React.FC<Props> = ({ config, update }) => {
         )}
 
         <p className={styles.sectionLabel}>
-          Widgets — drag onto a column, or click to add to column {targetCol + 1}
+          Widgets: drag onto a column, or click to add to column {targetCol + 1}
         </p>
         <div className={styles.palette}>
           {WIDGET_ORDER.map(w => (

@@ -13,7 +13,8 @@ import {
   Notification,
   protocol,
   net,
-  nativeImage
+  nativeImage,
+  nativeTheme
 } from 'electron'
 
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
@@ -696,13 +697,13 @@ async function setupIpcHandlers() {
 }
 
 async function setupTray() {
-  const icon =
-    process.platform === 'darwin'
-      ? nativeImage
-          .createFromPath(`${resourceFolder}/tray.png`)
-          .resize({ height: 24, width: 24 })
-      : `${resourceFolder}/tray.png`
-  const tray = new Tray(icon)
+  // white on a dark taskbar, dark on a light one
+  const trayIcon = () =>
+    process.platform === 'win32'
+      ? `${resourceFolder}/tray-${nativeTheme.shouldUseDarkColorsForSystemIntegratedUI ? 'dark' : 'light'}.ico`
+      : nativeImage.createFromPath(`${resourceFolder}/tray.png`).resize({ height: 24, width: 24 })
+  const tray = new Tray(trayIcon())
+  nativeTheme.on('updated', () => tray.setImage(trayIcon()))
 
   const contextMenu = Menu.buildFromTemplate([
     {

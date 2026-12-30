@@ -16,16 +16,17 @@
 
 .developer[data-open='true'] {
   opacity: 1;
-  backdrop-filter: blur(5px);
+  background: rgba(0, 0, 0, 0.6);
   pointer-events: all;
 }
 
 .box {
   width: 500px;
   height: 300px;
-  padding: 15px;
-  background: #111;
-  border-radius: 5px;
+  padding: 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
   transition: transform 200ms ease;
   transform: scale(1.05);
 
@@ -39,8 +40,11 @@
 }
 
 .header .close {
-  all: unset;
-  cursor: pointer;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  color: var(--muted);
 }
 
 .header {
@@ -60,25 +64,26 @@
   align-items: center;
   gap: 8px;
   font-size: 16px;
+  color: var(--text);
 }
 
 .section .status .dot {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #444;
+  background: var(--field-edge);
 }
 
 .section .status .dot[data-color='green'] {
-  background: #00ff00;
+  background: var(--fern);
 }
 
 .section .status .dot[data-color='orange'] {
-  background: #ff8800;
+  background: var(--muted);
 }
 
 .section .status .dot[data-color='red'] {
-  background: #ff0000;
+  background: var(--warn);
 }
 
 .section .actions {
@@ -88,15 +93,17 @@
 }
 
 .section .actions button {
-  padding: 6px 8px;
+  min-height: 36px;
+  padding: 0 12px;
   font-size: 14px;
   display: flex;
   align-items: center;
   gap: 5px;
 }
 
+/* a red action is red text on an outline, not a red fill: only confirm buttons fill red */
 .section .actions button[data-color='red'] {
-  background: #ff0000;
+  color: var(--warn-light);
 }
 
 .bottomActions {
@@ -109,7 +116,8 @@
 }
 
 .bottomActions button {
-  padding: 6px 8px;
+  min-height: 36px;
+  padding: 0 12px;
   font-size: 14px;
   display: flex;
   align-items: center;

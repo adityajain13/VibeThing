@@ -16,14 +16,14 @@
     "postinstall": "electron-builder install-app-deps",
     "build:unpack": "npm run build && electron-builder --dir",
     "build:client": "npm --prefix client ci && npm --prefix client run build",
-    "build:win": "npm run build:client && npm run build && electron-builder --win nsis zip --x64 --publish never",
+    "build:win": "npm run build:client && npm run build && electron-builder --win dir zip --x64 --publish never",
     "build:mac": "npm run build && electron-builder --mac",
     "build:linux": "npm run build && electron-builder --linux"
   },
   "dependencies": {
     "@electron-toolkit/preload": "^3.0.2",
     "@electron-toolkit/utils": "^4.0.0",
-    "@fontsource-variable/open-sans": "^5.2.7",
+    "@fontsource-variable/inter": "^6.0.1",
     "@fontsource/material-icons": "^5.2.7",
     "axios": "^1.13.6",
     "electron-updater": "^6.8.3",

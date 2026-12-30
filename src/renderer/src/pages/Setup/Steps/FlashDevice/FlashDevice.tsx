@@ -93,9 +93,9 @@ const FlashDevice: React.FC<FlashDeviceProps> = ({ onStepComplete }) => {
       ) : null}
       <div className={styles.buttons}>
         {[State.Pending, State.NotFound, State.Error].includes(state) ? (
-          <button onClick={findCarThing}>Find Car Thing</button>
+          <button data-type="primary" onClick={findCarThing}>Find Car Thing</button>
         ) : state === State.Found ? (
-          <button onClick={onStepComplete}>Continue</button>
+          <button data-type="primary" onClick={onStepComplete}>Continue</button>
         ) : null}
       </div>
     </div>

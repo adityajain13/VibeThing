@@ -14,17 +14,17 @@ extraResources:
     to: client
     filter:
       - '**/*'
+  - from: build/app-update.yml
+    to: app-update.yml
 asarUnpack:
   - resources/common/**
   - resources/stable/**
 win:
   executableName: VibeThing
   artifactName: VibeThing-${version}-win-x64.${ext}
-nsis:
-  artifactName: VibeThing-${version}-setup.${ext}
-  shortcutName: ${productName}
-  uninstallDisplayName: ${productName}
-  createDesktopShortcut: always
+  target:
+    - dir
+    - zip
 mac:
   target:
     - target: dmg
