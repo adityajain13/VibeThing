@@ -32,7 +32,7 @@ const Done: React.FC = () => {
       <h1>Setup Complete!</h1>
       <p>Congratulations! Your VibeThing is ready to use. Enjoy!</p>
       <div className={styles.buttons}>
-        <button onClick={complete}>Complete</button>
+        <button data-type="primary" onClick={complete}>Complete</button>
       </div>
     </div>
   )

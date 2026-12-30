@@ -14,8 +14,7 @@
   left: 0;
   width: 100%;
   height: 100%;
-  background: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(5px);
+  background: rgba(0, 0, 0, 0.6);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -33,7 +32,7 @@
 
 .hasSetup > span {
   font-size: 3rem;
-  color: #1ed760;
+  color: var(--fern-light);
 }
 
 .hasSetup .actions {
@@ -56,7 +55,7 @@
   font-family: inherit;
   font-size: 14px;
   padding: 2px 5px;
-  background: #181818;
+  background: var(--field);
   border-radius: 5px;
   user-select: text;
 }
@@ -90,11 +89,11 @@
 
 .state span {
   font-size: 4rem;
-  color: #1ed760;
+  color: var(--fern-light);
 }
 
 .state span[data-type='error'] {
-  color: #ff0000;
+  color: var(--warn-light);
 }
 
 .state p {

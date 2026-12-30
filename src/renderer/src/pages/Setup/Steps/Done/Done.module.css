@@ -30,19 +30,6 @@
   padding: 30px;
 }
 
-.buttons button {
-  all: unset;
-  padding: 8px 16px;
-  border-radius: 5px;
-  background-color: var(--brand);
-  cursor: pointer;
-  transition: opacity 200ms ease;
-}
-
-.buttons button:hover {
-  opacity: 0.8;
-}
-
 @keyframes appear {
   from {
     opacity: 0;

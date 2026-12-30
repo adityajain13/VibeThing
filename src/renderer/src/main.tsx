@@ -9,7 +9,7 @@ import { ModalContextProvider } from './contexts/ModalContext.js'
 import App from './App'
 
 import './index.css'
-import '@fontsource-variable/open-sans'
+import '@fontsource-variable/inter'
 import '@fontsource/material-icons'
 
 const root = ReactDOM.createRoot(

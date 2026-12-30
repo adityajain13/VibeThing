@@ -4,18 +4,35 @@
   padding: 0;
 }
 
-/* VibeThing green, from AdiJ13's duck */
+/* Atlas look, shared with Atlas Finances and Fanfiction Archive (see DESIGN.md) */
 :root {
-  --brand: #49715e;
-  --brand-hi: #6fa68a;
-  --brand-soft: #1c2a23;
-  --brand-tint: #9fd0b4;
+  color-scheme: dark;
+
+  --ink: #0f1110;
+  --surface: #171a18;
+  --field: #222624;
+  --line: #262a27;
+  --field-edge: #3d443f;
+  --text: #ecebe6;
+  --muted: #a9aca5;
+  --faint: #8f928b;
+  --fern: #5fa85a;
+  --fern-light: #9fd19a;
+  --fern-deep: #172516;
+  --fern-edge: #2f5a2c;
+  --warn: #e06c75;
+  --warn-light: #f0959c;
+  --panel-warn: #1f1617;
+  --edge-warn: #4a2a2e;
+  --muted-warn: #b89c9f;
 }
 
 body {
-  background-color: #000;
-  color: #fff;
-  font-family: 'Open Sans Variable', sans-serif;
+  background-color: var(--ink);
+  color: var(--text);
+  font-family: 'Inter Variable', system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 400;
   user-select: none;
 }
 
@@ -26,26 +43,59 @@ body {
   user-select: none;
 }
 
+/* secondary by default: an outline on the page. Primary and danger opt in with data-type */
 button {
   all: unset;
-  padding: 8px 16px;
-  border-radius: 5px;
-  background-color: var(--brand);
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 8px;
+  border: 1px solid var(--field-edge);
+  color: var(--text);
+  font-weight: 500;
   cursor: pointer;
-  transition: opacity 200ms ease;
-}
-
-button[data-type='danger'] {
-  background-color: #f00;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    transform 100ms ease;
 }
 
 button:hover {
-  opacity: 0.8;
+  background-color: var(--line);
+}
+
+button:active {
+  transform: scale(0.98);
+}
+
+button[data-type='primary'] {
+  background-color: var(--fern);
+  border-color: var(--fern);
+  color: var(--ink);
+}
+
+button[data-type='primary']:hover {
+  background-color: color-mix(in srgb, var(--fern) 88%, white);
+}
+
+button[data-type='danger'] {
+  background-color: var(--warn);
+  border-color: var(--warn);
+  color: var(--ink);
+}
+
+button[data-type='danger']:hover {
+  background-color: color-mix(in srgb, var(--warn) 88%, white);
 }
 
 button:disabled {
-  opacity: 0.8;
+  opacity: 0.4;
   cursor: not-allowed;
+  transform: none;
 }
 
 button[data-hidden='true'] {
@@ -56,11 +106,25 @@ button[data-hidden='true'] {
 input[type='text'],
 input[type='password'] {
   all: unset;
-  padding: 8px;
-  border-radius: 5px;
-  background-color: #111;
-  color: #fff;
-  border: 1px solid #333;
+  box-sizing: border-box;
+  display: inline-block;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background-color: var(--field);
+  color: var(--text);
+  border: 1px solid var(--field-edge);
+}
+
+input[type='text']:focus,
+input[type='password']:focus {
+  border-color: var(--fern);
+}
+
+input[type='text']::placeholder,
+input[type='password']::placeholder {
+  color: var(--faint);
 }
 
 input[type='text']:read-only,
@@ -70,8 +134,13 @@ input[type='password']:read-only {
 
 input[type='text']:disabled,
 input[type='password']:disabled {
-  opacity: 0.5;
+  opacity: 0.4;
   cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 2px solid var(--fern);
+  outline-offset: 2px;
 }
 
 ::-webkit-scrollbar {
@@ -80,4 +149,23 @@ input[type='password']:disabled {
 
 ol li {
   margin-left: 20px;
+}
+
+a {
+  color: var(--fern-light);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  button:active {
+    transform: none;
+  }
 }

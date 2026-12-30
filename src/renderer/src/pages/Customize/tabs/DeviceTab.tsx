@@ -178,7 +178,7 @@ const DeviceTab: React.FC = () => {
               </div>
             </div>
             {imageStatus && (
-              <p className={imageStatus.ok ? styles.okNote : styles.warn}>
+              <p className={imageStatus.ok ? styles.okNote : styles.problem}>
                 <span className="material-icons">{imageStatus.ok ? 'check_circle' : 'error'}</span>
                 {imageStatus.text}
               </p>

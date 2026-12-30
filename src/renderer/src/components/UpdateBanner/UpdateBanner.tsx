@@ -11,7 +11,7 @@ const UpdateBanner: React.FC = () => {
   const [dismissed, setDismissed] = useState<string | null>(null)
 
   if (!state) return null
-  const { status, version } = state
+  const { status, version, needsPermission } = state
   if (status !== 'ready' && status !== 'available') return null
   if (!version || dismissed === version) return null
 
@@ -24,7 +24,9 @@ const UpdateBanner: React.FC = () => {
       </span>
       <p className={styles.text}>
         {ready
-          ? `VibeThing ${version} is ready to install.`
+          ? needsPermission
+            ? `VibeThing ${version} is ready to install. Windows will ask for permission.`
+            : `VibeThing ${version} is ready to install.`
           : `VibeThing ${version} is available.`}
       </p>
       <button

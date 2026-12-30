@@ -304,7 +304,7 @@ const MacrosTab: React.FC<Props> = ({ macros, update, apps }) => {
               maxLength={28}
               onChange={e => setMacro(m => ({ ...m, name: e.target.value }))}
             />
-            <button className={styles.primaryBtn} onClick={test} disabled={testState === 'running'}>
+            <button className={styles.ghostBtn} onClick={test} disabled={testState === 'running'}>
               <span className="material-icons">
                 {testState === 'ok' ? 'check' : testState === 'fail' ? 'error' : 'play_arrow'}
               </span>
@@ -358,7 +358,7 @@ const MacrosTab: React.FC<Props> = ({ macros, update, apps }) => {
             </div>
           </div>
 
-          <p className={styles.sectionLabel}>Steps — run top to bottom</p>
+          <p className={styles.sectionLabel}>Steps run top to bottom</p>
           <ol className={styles.steps}>
             {macro.steps.map((s, i) => (
               <li key={i} className={styles.step}>

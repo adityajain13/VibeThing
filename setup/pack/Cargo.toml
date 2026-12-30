@@ -1,0 +1,12 @@
+[package]
+name = "vibething-pack"
+version = "0.0.0"
+edition = "2021"
+publish = false
+description = "Packs the VibeThing folder into the app archive the installer carries"
+
+[workspace]
+
+[dependencies]
+tar = "0.4"
+zstd = { version = "0.13", features = ["zstdmt"] }

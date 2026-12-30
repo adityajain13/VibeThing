@@ -94,13 +94,13 @@ const VlcCard: React.FC = () => {
             onChange={e => setPassword(e.target.value)}
             onBlur={() => password && save({ password })}
           />
-          <button className={styles.primaryBtn} onClick={test} disabled={status === 'testing'}>
+          <button className={styles.ghostBtn} onClick={test} disabled={status === 'testing'}>
             <span className="material-icons">wifi_tethering</span>
             {status === 'testing' ? 'Testing…' : 'Test'}
           </button>
         </div>
         {status && status !== 'testing' && (
-          <p className={status === 'ok' ? styles.okNote : styles.warn}>
+          <p className={status === 'ok' ? styles.okNote : styles.problem}>
             <span className="material-icons">{status === 'ok' ? 'check_circle' : 'error'}</span>
             {status === 'ok'
               ? 'Connected to VLC.'
@@ -180,14 +180,14 @@ const NotificationsCard: React.FC = () => {
           onChange={e => setFilter(e.target.value)}
           onBlur={() => window.api.setStorageValue('notificationFilter', filter.trim())}
         />
-        <button className={styles.primaryBtn} onClick={test} disabled={status === 'testing'}>
+        <button className={styles.ghostBtn} onClick={test} disabled={status === 'testing'}>
           <span className="material-icons">notifications_active</span>
           {status === 'testing' ? 'Testing…' : 'Test'}
         </button>
       </div>
       {status && status !== 'testing' && (
         <>
-          <p className={status.ok ? styles.okNote : styles.warn}>
+          <p className={status.ok ? styles.okNote : styles.problem}>
             <span className="material-icons">{status.ok ? 'check_circle' : 'error'}</span>
             {status.ok
               ? 'VibeThing can read your Windows notifications'

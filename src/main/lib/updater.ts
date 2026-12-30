@@ -23,14 +23,36 @@ export type UpdateState = {
   error?: string
   url?: string
   canInstall: boolean
+  // the app's folder needs Windows' permission to be written, so the install asks first
+  needsPermission: boolean
 }
 
-// an installed copy has the NSIS uninstaller next to it; a portable zip doesn't
+// an installed copy has the uninstaller next to it; a portable zip doesn't
 function canInstall(): boolean {
   return (
     process.platform === 'win32' &&
     app.isPackaged &&
     fs.existsSync(path.join(path.dirname(app.getPath('exe')), 'Uninstall VibeThing.exe'))
+  )
+}
+
+// fs.accessSync is not reliable on Windows, so a real file is made and removed next to the app
+function folderWritable(dir: string): boolean {
+  const probe = path.join(dir, `.vibething-write-test-${process.pid}`)
+  try {
+    fs.writeFileSync(probe, '')
+    fs.unlinkSync(probe)
+    return true
+  } catch {
+    return false
+  }
+}
+
+function needsPermission(): boolean {
+  return (
+    process.platform === 'win32' &&
+    app.isPackaged &&
+    !folderWritable(path.dirname(app.getPath('exe')))
   )
 }
 
@@ -42,11 +64,12 @@ function describeError(err: unknown): string {
 }
 
 class Updater extends EventEmitter {
-  private current: UpdateState = { status: 'idle', canInstall: false }
+  private current: UpdateState = { status: 'idle', canInstall: false, needsPermission: false }
   private started = false
   private checking = false
   private handlersRegistered = false
   private lastPercent = -1
+  private permission = false
 
   get state(): UpdateState {
     return { ...this.current }
@@ -87,7 +110,9 @@ class Updater extends EventEmitter {
 
   private async checkInstalled() {
     autoUpdater.autoDownload = true
+    this.permission = needsPermission()
     autoUpdater.autoInstallOnAppQuit = true
+    autoUpdater.disableDifferentialDownload = true
     autoUpdater.allowPrerelease = false
     autoUpdater.logger = null
     this.registerHandlers()
@@ -155,7 +180,12 @@ class Updater extends EventEmitter {
   }
 
   private update(status: UpdateState['status'], extra: Partial<UpdateState> = {}) {
-    this.current = { status, canInstall: canInstall(), ...extra }
+    this.current = {
+      status,
+      canInstall: canInstall(),
+      needsPermission: this.permission,
+      ...extra
+    }
     this.emit('change', this.state)
   }
 

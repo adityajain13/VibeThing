@@ -3,8 +3,8 @@
   content: '';
   aspect-ratio: 1;
   border-radius: 50%;
-  border: 5px solid rgba(0, 150, 255, 0.5);
-  border-top-color: rgba(0, 150, 255, 1);
+  border: 5px solid color-mix(in srgb, var(--fern) 40%, transparent);
+  border-top-color: var(--fern);
   animation: spin 500ms linear infinite;
 }
 

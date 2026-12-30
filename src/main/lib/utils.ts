@@ -130,26 +130,25 @@ export async function isPortOpen(port: number) {
   })
 }
 
-export async function checkInternet() {
+function canConnect(host: string, port: number) {
   return new Promise<boolean>(resolve => {
-    const socket = net.createConnection(80, 'bludood.com')
-
-    socket.setTimeout(5000)
-
-    socket.on('connect', () => {
-      socket.end()
-      resolve(true)
-    })
-
-    socket.on('timeout', () => {
+    const socket = net.createConnection(port, host)
+    const done = (ok: boolean) => {
       socket.destroy()
-      resolve(false)
-    })
-
-    socket.on('error', () => {
-      resolve(false)
-    })
+      resolve(ok)
+    }
+    socket.setTimeout(5000, () => done(false))
+    socket.once('connect', () => done(true))
+    socket.once('error', () => done(false))
   })
+}
+
+/** Online when any one of these big public DNS services answers, so no single site decides it */
+export async function checkInternet() {
+  const results = await Promise.all(
+    ['1.1.1.1', '8.8.8.8', '9.9.9.9'].map(host => canConnect(host, 443))
+  )
+  return results.includes(true)
 }
 
 export function getParsedPlatformCommand(command: string) {

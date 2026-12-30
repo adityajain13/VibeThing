@@ -247,7 +247,7 @@ const InputSubmitSetting: React.FC<{
           }}
           onChange={e => setValue(e.target.value)}
         />
-        <button disabled={disabled} onClick={submit}>
+        <button data-type="primary" disabled={disabled} onClick={submit}>
           {submitLabel}
         </button>
       </div>
@@ -302,7 +302,7 @@ const GeneralTab: React.FC = () => {
               connection until you open VibeThing again.
             </p>
           </div>
-          <button data-type="danger" onClick={() => window.api.quitApp()}>
+          <button onClick={() => window.api.quitApp()}>
             <span className="material-icons">power_settings_new</span>
           </button>
         </div>
@@ -372,13 +372,13 @@ const UpdateSetting: React.FC = () => {
             Check for updates
           </button>
           {ready && (
-            <button onClick={() => window.api.installUpdate()}>
+            <button data-type="primary" onClick={() => window.api.installUpdate()}>
               <span className="material-icons">restart_alt</span>
               Restart now
             </button>
           )}
           {available && (
-            <button onClick={() => window.api.openUpdatePage()}>
+            <button data-type="primary" onClick={() => window.api.openUpdatePage()}>
               <span className="material-icons">open_in_new</span>
               Get it
             </button>
@@ -801,7 +801,6 @@ const LogsTab: React.FC = () => {
           <button
             onClick={() => window.api.clearLogs().then(() => setLogs([]))}
             className={styles.clear}
-            data-type="danger"
           >
             <span className="material-icons">delete_forever</span>
           </button>

@@ -17,6 +17,7 @@
   justify-content: center;
   flex: 1;
   min-height: 0;
+  padding: 0 24px;
   animation: appear 500ms ease;
 }
 
@@ -26,32 +27,28 @@
   margin-bottom: 20px;
 }
 
+.home h1 {
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  margin-bottom: 16px;
+}
+
 .status {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 10px;
+  text-align: center;
 }
 
-.status button {
-  all: unset;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 8px 16px;
-  border-radius: 5px;
-  background-color: var(--brand);
-  cursor: pointer;
-  transition: opacity 200ms ease;
+.status p {
+  color: var(--muted);
 }
 
-.status button span {
+.status button > span {
   font-size: 24px;
   margin-left: 5px;
-}
-
-.status button:hover {
-  opacity: 0.8;
 }
 
 .notice {
@@ -60,6 +57,11 @@
   align-items: center;
   gap: 10px;
   margin-top: 20px;
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background-color: var(--surface);
+  text-align: center;
 }
 
 .notice p {
@@ -69,59 +71,18 @@
 }
 
 .notice p span {
-  color: var(--brand);
+  color: var(--muted);
 }
 
-.notice[data-type='warning'] p span {
-  color: #ff9800;
+/* removing the custom client is a delete, so it is red text, not a red button */
+.notice button.delete {
+  color: var(--warn-light);
+  border-color: transparent;
+  background-color: transparent;
 }
 
-.update {
-  position: absolute;
-  bottom: 0;
-  right: 0;
-  margin: 20px;
-  background: #111;
-  padding: 12px;
-  border-radius: 5px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  animation: appear 500ms ease;
-}
-
-.update .title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: #fff;
-}
-
-.update .title span {
-  color: var(--brand);
-  font-size: 22px;
-}
-
-.update .content {
-  display: flex;
-  justify-content: space-between;
-  gap: 15px;
-}
-
-.update .content .version {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  color: #bbb;
-  font-size: 14px;
-}
-
-.update .content button {
-  padding: 6px 8px;
-  font-size: 14px;
-  display: flex;
-  align-items: center;
-  gap: 5px;
+.notice button.delete:hover {
+  background-color: var(--line);
 }
 
 @keyframes appear {
@@ -133,11 +94,4 @@
     opacity: 1;
     transform: translateY(0);
   }
-}
-
-.status button.secondary {
-  background: transparent;
-  color: #9aa;
-  font-size: 14px;
-  padding: 6px 12px;
 }

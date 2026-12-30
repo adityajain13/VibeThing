@@ -24,7 +24,7 @@ const Welcome: React.FC<WelcomeProps> = ({ onStepComplete }) => {
         VibeThing.
       </p>
       <div className={styles.buttons}>
-        <button onClick={onStepComplete}>Get Started</button>
+        <button data-type="primary" onClick={onStepComplete}>Get Started</button>
       </div>
     </div>
   )

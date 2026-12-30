@@ -79,9 +79,9 @@ const InstallApp: React.FC<InstallAppProps> = ({ onStepComplete }) => {
       ) : null}
       <div className={styles.buttons}>
         {[State.Pending, State.Error].includes(state) ? (
-          <button onClick={install}>Install</button>
+          <button data-type="primary" onClick={install}>Install</button>
         ) : state === State.Complete ? (
-          <button onClick={onStepComplete}>Continue</button>
+          <button data-type="primary" onClick={onStepComplete}>Continue</button>
         ) : null}
       </div>
     </div>

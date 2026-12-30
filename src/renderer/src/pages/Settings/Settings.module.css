@@ -16,16 +16,17 @@
 
 .settings[data-open='true'] {
   opacity: 1;
-  backdrop-filter: blur(5px);
+  background: rgba(0, 0, 0, 0.6);
   pointer-events: all;
 }
 
 .box {
   width: 600px;
-  height: 400px;
-  padding: 15px;
-  background: #111;
-  border-radius: 5px;
+  height: 420px;
+  padding: 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
   transition: transform 200ms ease;
   transform: scale(1.05);
 
@@ -42,44 +43,54 @@
   justify-content: space-between;
   align-items: center;
   padding: 0 5px;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
 }
 
 .box h2 button {
-  all: unset;
-  display: flex;
-  align-items: center;
-  cursor: pointer;
-  transition: 200ms ease;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  color: var(--muted);
 }
 
 .content {
   display: flex;
-  gap: 10px;
-  margin-top: 5px;
-  height: calc(100% - 33px);
+  gap: 12px;
+  margin-top: 8px;
+  height: calc(100% - 40px);
 }
 
+/* the tabs are secondary buttons; the open one is the current selection */
 .tabs {
   display: flex;
   flex-direction: column;
   width: 150px;
-  gap: 2px;
+  gap: 6px;
   overflow-y: auto;
 }
 
 .tabs button {
-  all: unset;
   display: flex;
+  justify-content: flex-start;
   align-items: center;
   gap: 8px;
-  padding: 5px;
-  border-radius: 5px;
-  transition: 200ms ease;
-  cursor: pointer;
+  min-height: 36px;
+  padding: 0 10px;
+  border-color: transparent;
+  color: var(--text);
 }
 
-.tabs button:is(:hover, [data-active='true']) {
-  background: #222;
+.tabs button[data-active='true'] {
+  background: var(--fern-deep);
+  border-color: var(--fern-edge);
+  color: var(--fern-light);
+}
+
+.tabs button[data-active='true']:hover {
+  background: var(--fern-deep);
 }
 
 .tab {
@@ -116,10 +127,13 @@
   flex-direction: column;
   gap: 5px;
   font-family: monospace;
+  font-size: 12px;
+  color: var(--text);
   user-select: text;
-  background: #222;
+  background: var(--ink);
+  border: 1px solid var(--line);
   padding: 10px;
-  border-radius: 5px;
+  border-radius: 8px;
   flex: 1;
   max-height: 288px; /* reasonable css crashout */
   overflow-y: auto;
@@ -139,18 +153,19 @@
 }
 
 .logsTab .controls select {
-  padding: 5px;
-  font-size: 16px;
-  border-radius: 5px;
-  background: #222;
-  color: #fff;
-  border: 1px solid #333;
+  min-height: 36px;
+  padding: 0 10px;
+  font-size: 14px;
+  border-radius: 8px;
+  background: var(--field);
+  color: var(--text);
+  border: 1px solid var(--field-edge);
   transition: 200ms ease;
 }
 
 .logsTab .controls select:focus {
   outline: none;
-  border: 1px solid #555;
+  border-color: var(--fern);
 }
 
 .logsTab .controls .buttons {
@@ -159,14 +174,21 @@
 }
 
 .logsTab .controls .buttons button {
-  display: flex;
-  padding: 8px;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+}
+
+/* clearing the log is a delete: red text, no fill */
+.logsTab .controls .buttons button.clear {
+  color: var(--warn-light);
 }
 
 .aboutTab .app {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   margin-bottom: 10px;
 }
 
@@ -176,7 +198,8 @@
 
 .aboutTab .app .version {
   font-size: 14px;
-  color: #aaa;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .credit {
@@ -197,25 +220,31 @@
 }
 
 .credit .info a {
-  color: #fff;
+  color: var(--text);
   text-decoration: none;
   font-size: 16px;
   font-weight: 600;
 }
 
+.credit .info a:hover {
+  color: var(--fern-light);
+}
+
 .credit .info p {
   font-size: 14px;
-  color: #aaa;
+  color: var(--muted);
 }
 
 .toggleSetting {
   display: flex;
   justify-content: space-between;
+  align-items: center;
+  gap: 16px;
 }
 
 .toggleSetting .description {
   font-size: 14px;
-  color: #aaa;
+  color: var(--muted);
 }
 
 .settingsTab {
@@ -232,7 +261,7 @@
 
 .inputWithSubmitSetting .description {
   font-size: 14px;
-  color: #aaa;
+  color: var(--muted);
 }
 
 .inputWithSubmitSetting .form {
@@ -245,12 +274,12 @@
 }
 
 .error {
-  color: #f00;
+  color: var(--warn-light);
   animation: appear 500ms ease;
 }
 
 .success {
-  color: var(--brand-tint);
+  color: var(--fern-light);
   animation: appear 500ms ease;
 }
 
@@ -263,28 +292,24 @@
 
 .selectSetting .description {
   font-size: 14px;
-  color: #aaa;
+  color: var(--muted);
 }
 
 .selectSetting select {
-  padding: 5px;
-  font-size: 16px;
-  border-radius: 5px;
-  background: #222;
-  color: #fff;
-  border: 1px solid #333;
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 14px;
+  border-radius: 8px;
+  background: var(--field);
+  color: var(--text);
+  border: 1px solid var(--field-edge);
   transition: 200ms ease;
 }
 
 .selectSetting select:focus {
   outline: none;
-  border: 1px solid #555;
+  border-color: var(--fern);
 }
-
-
-
-
-
 
 .patches {
   display: flex;
@@ -299,35 +324,40 @@
   align-items: center;
   gap: 10px;
   padding: 10px;
-  border-radius: 5px;
+  border-radius: 8px;
   transition: 200ms ease;
 }
 
 .patch:hover {
-  background: #222;
+  background: var(--line);
 }
 
 .patch h3 {
   font-size: 16px;
+  font-weight: 600;
 }
 
 .patch p {
   font-size: 14px;
+  color: var(--muted);
 }
 
 .patch > span {
-  color: var(--brand-tint);
+  color: var(--fern-light);
 }
 
 .patch button {
-  display: flex;
-  padding: 8px;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
 }
 
 .buttonSetting {
   display: flex;
   transition: 200ms ease;
   align-items: center;
+  gap: 16px;
 }
 
 .buttonSetting[data-disabled='true'] {
@@ -337,12 +367,15 @@
 
 .buttonSetting .description {
   font-size: 14px;
-  color: #aaa;
+  color: var(--muted);
 }
 
 .buttonSetting button {
-  display: flex;
-  padding: 8px;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  flex: none;
 }
 
 .screensaverSettings {
@@ -357,17 +390,12 @@
 
 .screensaverSettings .description {
   font-size: 14px;
-  color: #aaa;
+  color: var(--muted);
 }
 
 .screensaverSettings .actions {
   display: flex;
   gap: 10px;
-}
-
-.screensaverSettings .actions button {
-  display: flex;
-  padding: 8px;
 }
 
 .screensaverSettings .status {
@@ -376,18 +404,18 @@
   gap: 8px;
   margin-top: 10px;
   padding: 8px 12px;
-  background-color: rgba(30, 215, 96, 0.1);
-  border-left: 3px solid var(--brand-tint);
+  background-color: var(--fern-deep);
+  border-left: 3px solid var(--fern);
   border-radius: 4px;
-  color: var(--brand-tint);
+  color: var(--fern-light);
   font-size: 14px;
   animation: appear 500ms ease;
 }
 
 .screensaverSettings .status[data-type='error'] {
-  background-color: rgba(255, 0, 0, 0.1);
-  border-left: 3px solid #ff4040;
-  color: #ff6b6b;
+  background-color: var(--panel-warn);
+  border-left: 3px solid var(--warn);
+  color: var(--warn-light);
 }
 
 .patches .status {
@@ -395,10 +423,10 @@
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
-  background-color: rgb(73, 113, 94, 0.1);
-  border-left: 3px solid var(--brand-hi);
+  background-color: var(--field);
+  border-left: 3px solid var(--field-edge);
   border-radius: 4px;
-  color: var(--brand-hi);
+  color: var(--muted);
   font-size: 14px;
   animation: appear 500ms ease;
   margin-bottom: 10px;
@@ -413,15 +441,15 @@
 }
 
 .customPort .notice[data-type='success'] {
-  color: var(--brand-tint);
+  color: var(--fern-light);
 }
 
 .customPort .notice[data-type='error'] {
-  color: #f00;
+  color: var(--warn-light);
 }
 
 .credit .info .creditName {
-  color: #fff;
+  color: var(--text);
   font-size: 16px;
   font-weight: 600;
 }
@@ -437,7 +465,7 @@
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--brand-tint);
+  color: var(--muted);
 }
 
 .updateRow {
@@ -451,11 +479,11 @@
   flex: 1;
   min-width: 0;
   font-size: 14px;
-  color: #aaa;
+  color: var(--muted);
 }
 
 .updateRow[data-type='error'] .updateMessage {
-  color: #ff6b6b;
+  color: var(--warn-light);
 }
 
 .updateActions {
@@ -464,16 +492,6 @@
   gap: 8px;
 }
 
-.updateActions button {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 12px;
-  border-radius: 5px;
-  transition: opacity 200ms ease;
-}
-
 .updateActions button:disabled {
-  opacity: 0.5;
   cursor: default;
 }

@@ -1,0 +1,4 @@
+provider: github
+owner: adityajain13
+repo: VibeThing
+updaterCacheDirName: vibething-updater

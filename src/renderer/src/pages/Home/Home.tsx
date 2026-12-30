@@ -109,14 +109,14 @@ const Home: React.FC = () => {
                 CarThing not found. Please reconnect it to your computer, or
                 run setup again.
               </p>
-              <button onClick={() => navigate('/setup')}>
+              <button data-type="primary" onClick={() => navigate('/setup')}>
                 Setup <span className="material-icons">arrow_forward</span>
               </button>
             </>
           ) : carThingState === CarThingState.NotInstalled ? (
             <>
               <p>CarThing found, but the app is not installed.</p>
-              <button onClick={() => navigate('/setup')}>
+              <button data-type="primary" onClick={() => navigate('/setup')}>
                 Setup <span className="material-icons">arrow_forward</span>
               </button>
             </>
@@ -127,7 +127,7 @@ const Home: React.FC = () => {
           ) : carThingState === CarThingState.Ready ? (
             <>
               <p>CarThing is ready!</p>
-              <button onClick={() => setModalOpen('customize', true)}>
+              <button data-type="primary" onClick={() => setModalOpen('customize', true)}>
                 Customize screens & buttons{' '}
                 <span className="material-icons">dashboard_customize</span>
               </button>
@@ -136,7 +136,7 @@ const Home: React.FC = () => {
             <p>Checking for CarThing...</p>
           )}
           {carThingState !== CarThingState.Ready && (
-            <button className={styles.secondary} onClick={() => setModalOpen('customize', true)}>
+            <button onClick={() => setModalOpen('customize', true)}>
               Customize anyway
             </button>
           )}
@@ -150,13 +150,13 @@ const Home: React.FC = () => {
           </div>
         ) : null}
         {devMode && hasCustomClient ? (
-          <div className={styles.notice} data-type="warning">
+          <div className={styles.notice} data-type="info">
             <p>
-              <span className="material-icons">warning</span>
+              <span className="material-icons">info</span>
               You have a custom client installed!
             </p>
             <button
-              data-type="danger"
+              className={styles.delete}
               onClick={() =>
                 window.api.removeCustomClient().then(updateHasCustomClient)
               }

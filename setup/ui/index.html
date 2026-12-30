@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en-CA">
+  <head>
+    <meta charset="utf-8" />
+    <title>VibeThing</title>
+    <link rel="stylesheet" href="setup.css" />
+    <script src="setup.js" defer></script>
+  </head>
+  <body>
+    <div class="shelf" data-tauri-drag-region aria-hidden="true">
+      <img src="icon.png" alt="" data-tauri-drag-region />
+      <p class="version" id="version" data-tauri-drag-region></p>
+    </div>
+    <main>
+      <div class="bar" data-tauri-drag-region>
+        <button type="button" id="hide" aria-label="Minimise"><svg viewBox="0 0 16 16"><path d="M3 8.5h10" /></svg></button>
+        <button type="button" id="close" aria-label="Close"><svg viewBox="0 0 16 16"><path d="M3.5 3.5l9 9m0-9l-9 9" /></svg></button>
+      </div>
+
+      <form id="choose" hidden>
+        <h1 id="choose_title">Install VibeThing</h1>
+        <p class="lead" id="lead">Connects your Spotify Car Thing to this PC.</p>
+        <fieldset>
+          <legend class="unseen">Options</legend>
+          <label><input type="checkbox" id="start_menu" /><span class="box"></span>Start menu shortcut</label>
+          <label><input type="checkbox" id="desktop" /><span class="box"></span>Desktop shortcut</label>
+        </fieldset>
+        <div class="folder">
+          <span id="folder_name">Folder</span>
+          <output id="folder" aria-labelledby="folder_name"></output>
+          <button type="button" class="link" id="change">Change</button>
+        </div>
+        <p class="asks" id="asks" hidden>Windows will ask for your permission to use this folder.</p>
+        <div class="end"><button type="submit" class="main" id="go">Install</button></div>
+      </form>
+
+      <form id="remove" hidden>
+        <h1>Uninstall VibeThing?</h1>
+        <p class="lead" id="remove_lead">This takes VibeThing off this PC. Your settings stay, for when you install it again.</p>
+        <fieldset>
+          <legend class="unseen">Options</legend>
+          <label><input type="checkbox" id="delete_settings" /><span class="box"></span>Also delete my VibeThing settings</label>
+        </fieldset>
+        <p class="danger" id="danger" role="status" hidden>Everything VibeThing saved for you on this PC, such as settings, backups and pictures, is deleted for good.</p>
+        <div class="end">
+          <button type="button" class="plain" id="keep">Cancel</button>
+          <button type="submit" class="main" id="remove_go">Uninstall</button>
+        </div>
+      </form>
+
+      <section id="working" hidden>
+        <h1 id="working_title">Installing VibeThing</h1>
+        <p class="lead" role="status">This can take up to a minute.</p>
+        <div class="line"><span></span></div>
+      </section>
+
+      <section id="done" hidden>
+        <h1 tabindex="-1" id="done_title">VibeThing is installed</h1>
+        <p class="lead" id="done_lead">VibeThing is ready to open.</p>
+        <div class="end">
+          <button type="button" class="plain" id="leave">Close</button>
+          <button type="button" class="main" id="open">Open VibeThing</button>
+        </div>
+      </section>
+
+      <section id="failed" hidden>
+        <h1 tabindex="-1" id="failed_title">Something went wrong</h1>
+        <p class="lead" id="failed_text" role="alert"></p>
+        <div class="end">
+          <button type="button" class="plain" id="failed_close">Close</button>
+          <button type="button" class="main" id="failed_retry">Try again</button>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
