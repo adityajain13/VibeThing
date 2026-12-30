@@ -3,7 +3,14 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 vi.mock('electron', async () => {
   const os = await import('os')
-  return { app: { getPath: () => os.tmpdir(), isPackaged: false } }
+  return {
+    app: {
+      getPath: () => os.tmpdir(),
+      getName: () => 'VibeThing',
+      getVersion: () => '0.0.0',
+      isPackaged: false
+    }
+  }
 })
 
 // Runs the real PowerShell/C# helper, so it only means something on Windows
