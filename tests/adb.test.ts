@@ -36,7 +36,8 @@ afterEach(() => {
 })
 
 describe('adb lookup', () => {
-  it('uses a system adb that runs', async () => {
+  // the stand-in adb is a shell script; on Windows the release build runs the real adb
+  it.skipIf(process.platform === 'win32')('uses a system adb that runs', async () => {
     const bin = path.join(env.userData, 'bin')
     fs.mkdirSync(bin)
     const script = path.join(bin, 'adb')
