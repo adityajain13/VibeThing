@@ -265,7 +265,7 @@ export class PreviewSocket {
       type: 'notifications',
       data: {
         id: ++this.notifId,
-        title: 'Nivi',
+        title: 'Sam',
         body: 'Are you still coming for dinner at 7?',
         source: 'messages.google.com',
         at: Date.now()
@@ -283,7 +283,7 @@ export class PreviewSocket {
       }, 1500)
     }
     const samples: Record<string, unknown> = {
-      unread: { count: 3, senders: ['Nivi', 'Alex'] },
+      unread: { count: 3, senders: ['Sam', 'Alex'] },
       weather: {
         location: 'Preview City',
         units: 'metric',

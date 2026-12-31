@@ -22,7 +22,7 @@ interface WindowsNotification {
   at: number
 }
 
-const SAMPLE_UNREAD: Unread = { count: 3, senders: ['Nivi', 'Alex'] }
+const SAMPLE_UNREAD: Unread = { count: 3, senders: ['Sam', 'Alex'] }
 
 const VIEWS: { id: FullscreenView; label: string }[] = [
   { id: 'cover', label: 'Now playing' },

@@ -3,7 +3,8 @@
   top: 0;
   right: 0;
   z-index: 999;
-  padding: 5px;
+  /* puts the buttons on the same line as the page's header text */
+  padding: 10px 8px 5px 5px;
   -webkit-app-region: drag;
 }
 
