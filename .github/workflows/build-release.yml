@@ -236,4 +236,10 @@ jobs:
           else
             gh release edit "$TAG" --target "$GITHUB_SHA" --notes-file "$NOTES"
           fi
-          gh release upload "$TAG" "dist/VibeThing-$VERSION-setup.exe" "dist/VibeThing-$VERSION-win-x64.zip" dist/latest.yml --clobber
+          # GitHub can answer 404 for a draft that was made a moment ago
+          for try in 1 2 3 4; do
+            gh release upload "$TAG" "dist/VibeThing-$VERSION-setup.exe" "dist/VibeThing-$VERSION-win-x64.zip" dist/latest.yml --clobber && exit 0
+            echo "Upload try $try failed"
+            sleep 15
+          done
+          exit 1
