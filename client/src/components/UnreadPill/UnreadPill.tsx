@@ -13,12 +13,15 @@ export interface Unread {
 
 const SCROLL_PX_PER_SECOND = 45
 
+/** How long the leaving animation in the stylesheet takes */
+export const LEAVE_MS = 420
+
 /** A colour as the r, g, b that rgba() wants */
 const rgb = (colour: string, plain: string) =>
   colour === 'accent' ? 'var(--accent-rgb)' : colour[0] === '#' ? rgbOf(colour) : plain
 
 /** How many messages wait, and from whom. The names scroll when they don't fit. A tap clears it. */
-const UnreadPill: React.FC<{ unread: Unread }> = ({ unread }) => {
+const UnreadPill: React.FC<{ unread: Unread; leaving: boolean }> = ({ unread, leaving }) => {
   const names = unread.senders.join(', ')
   // with both switched off there would be nothing to see, so the number stays
   const showNames = useOption('unread', 'showNames')
@@ -42,12 +45,22 @@ const UnreadPill: React.FC<{ unread: Unread }> = ({ unread }) => {
     '--number': number === 'auto' ? onCircle : `rgb(${rgb(number, '')})`,
     '--names': `rgb(${rgb(text, '255, 255, 255')})`
   } as React.CSSProperties
+  // the circle bounces when a message is added, not when the pill itself appears
+  const [seen, setSeen] = useState({ count: unread.count, bumps: 0 })
+  if (seen.count !== unread.count) {
+    setSeen({ count: unread.count, bumps: unread.count > seen.count ? seen.bumps + 1 : seen.bumps })
+  }
+  const pillRef = useRef<HTMLButtonElement>(null)
+  const countRef = useRef<HTMLSpanElement>(null)
   const windowRef = useRef<HTMLSpanElement>(null)
   const textRef = useRef<HTMLSpanElement>(null)
   const [scroll, setScroll] = useState<number | null>(null)
 
   // after every render: the room changes with the tabs, the clock and the text size
   useLayoutEffect(() => {
+    // shut, the pill is just its circle, whose size follows the number and the text size
+    const circleWidth = countRef.current?.offsetWidth
+    if (circleWidth) pillRef.current?.style.setProperty('--closed', `${circleWidth + 10}px`)
     const room = windowRef.current?.clientWidth
     const needed = textRef.current?.offsetWidth
     const next = mayScroll && room && needed && needed > room + 1 ? needed : null
@@ -57,13 +70,20 @@ const UnreadPill: React.FC<{ unread: Unread }> = ({ unread }) => {
   return (
     <div className={styles.area} data-align={align}>
       <button
+        ref={pillRef}
         className={styles.pill}
         data-names={showNames}
+        data-leaving={leaving}
+        disabled={leaving}
         style={look}
         onClick={() => send('unread', undefined, 'clear')}
         aria-label={`${unread.count} unread from ${names}. Tap to clear`}
       >
-        {showCount && <span className={`${styles.count} tnum`}>{unread.count > 99 ? '99+' : unread.count}</span>}
+        {showCount && (
+          <span key={seen.bumps} ref={countRef} className={`${styles.count} tnum`} data-bump={seen.bumps > 0}>
+            {unread.count > 99 ? '99+' : unread.count}
+          </span>
+        )}
         {showNames && <span className={styles.window} data-scroll={scroll !== null} ref={windowRef}>
           <span
             // a new list starts from its first name

@@ -1,8 +1,16 @@
+/*
+ * The whole top edge moves the window. Clicks pass through it to the page below; what is drawn
+ * later and should stay clickable there says no-drag (sheets, the update banner's buttons).
+ */
 .titlebar {
   position: fixed;
   top: 0;
+  left: 0;
   right: 0;
+  height: 50px;
+  box-sizing: border-box;
   z-index: 999;
+  pointer-events: none;
   /* puts the buttons on the same line as the page's header text */
   padding: 10px 8px 5px 5px;
   -webkit-app-region: drag;
@@ -16,5 +24,6 @@
 }
 
 .actions button {
+  pointer-events: auto;
   -webkit-app-region: no-drag;
 }

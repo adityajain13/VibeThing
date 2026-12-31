@@ -38,6 +38,11 @@
   transform: scale(1);
 }
 
+/* only while it is really open: the closed copy would leave a hole in the bar that moves the window */
+.customize[data-open='true']:not([data-embedded='true']) .box {
+  -webkit-app-region: no-drag;
+}
+
 /* header */
 .header {
   display: flex;

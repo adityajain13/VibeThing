@@ -48,6 +48,7 @@
 }
 
 .sheet {
+  -webkit-app-region: no-drag;
   display: flex;
   flex-direction: column;
   min-height: 0;

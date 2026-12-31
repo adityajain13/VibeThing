@@ -5,11 +5,12 @@ import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { MediaContext } from '@/contexts/MediaContext.tsx'
 import { FullscreenView, UIContext } from '@/contexts/UIContext.tsx'
+import { useLinger } from '@/lib/useLinger.ts'
 import { useTopic, useWantTopic } from '@/contexts/TopicsContext.tsx'
 
 import Progress from '@/components/Progress/Progress.tsx'
 import LyricsView from '@/components/LyricsView/LyricsView.tsx'
-import UnreadPill, { Unread } from '@/components/UnreadPill/UnreadPill.tsx'
+import UnreadPill, { LEAVE_MS, Unread } from '@/components/UnreadPill/UnreadPill.tsx'
 import VolumeOverlay from '@/components/VolumeOverlay/VolumeOverlay.tsx'
 
 import styles from './FullscreenPlayer.module.css'
@@ -123,7 +124,11 @@ const FullscreenPlayer: React.FC = () => {
   const unreadTopic = useTopic<Unread>('unread')
   // the desktop app's preview always has something to show, also when nobody has written
   const unreadNow = isPreview && !unreadTopic?.count ? SAMPLE_UNREAD : unreadTopic
-  const unread = showUnread && unreadNow && unreadNow.count > 0 ? unreadNow : null
+  // stays a moment longer than the messages do, to animate away
+  const { value: unread, leaving: unreadLeaving } = useLinger(
+    showUnread && unreadNow && unreadNow.count > 0 ? unreadNow : null,
+    LEAVE_MS
+  )
   const unreadOnTop = useChoice('unread', 'place') === 'top'
   const latestNotif = useTopic<WindowsNotification | null>('notifications')
   const [notif, setNotif] = useState<WindowsNotification | null>(null)
@@ -234,7 +239,7 @@ const FullscreenPlayer: React.FC = () => {
             ))}
           </div>
         )}
-        {unread && unreadOnTop && <UnreadPill unread={unread} />}
+        {unread && unreadOnTop && <UnreadPill unread={unread} leaving={unreadLeaving} />}
         {show.like && supports('like') && playerData && !isGame ? (
           <button
             className={styles.like}
@@ -336,7 +341,7 @@ const FullscreenPlayer: React.FC = () => {
       )}
       {unread && !unreadOnTop && (
         <div className={styles.bottom}>
-          <UnreadPill unread={unread} />
+          <UnreadPill unread={unread} leaving={unreadLeaving} />
         </div>
       )}
       <VolumeOverlay />

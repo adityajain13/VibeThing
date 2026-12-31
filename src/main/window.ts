@@ -1,7 +1,8 @@
-import { app, BrowserWindow, Notification, shell } from 'electron'
+import { app, BrowserWindow, Notification, screen, shell } from 'electron'
 import { join } from 'path'
 import * as store from './core/store.js'
 import { resourceFile } from './core/paths.js'
+import { MIN_SIZE, restoreBounds } from './windowBounds.js'
 
 let win: BrowserWindow | null = null
 let quitting = false
@@ -21,13 +22,14 @@ function isWeb(url: string): boolean {
 
 function createWindow(): BrowserWindow {
   const created = new BrowserWindow({
-    width: 900,
-    height: 670,
+    ...restoreBounds(
+      store.get('windowBounds'),
+      screen.getAllDisplays().map(d => d.workArea)
+    ),
+    minWidth: MIN_SIZE.width,
+    minHeight: MIN_SIZE.height,
     show: false,
     titleBarStyle: 'hidden',
-    resizable: false,
-    maximizable: false,
-    minimizable: false,
     autoHideMenuBar: true,
     backgroundColor: '#0f1110',
     icon: resourceFile('stable', 'icon.png'),
@@ -37,10 +39,15 @@ function createWindow(): BrowserWindow {
     }
   })
 
+  if (store.get<boolean>('windowMaximized') === true) created.maximize()
+
   created.on('ready-to-show', () => created.show())
 
   // the window goes away completely, which frees its memory; the app stays in the tray
   created.on('close', () => {
+    // the size to go back to when it's maximized
+    store.set('windowBounds', created.getNormalBounds())
+    store.set('windowMaximized', created.isMaximized())
     if (quitting) return
     if (store.get<boolean>('firstClose') !== false) {
       store.set('firstClose', false)
