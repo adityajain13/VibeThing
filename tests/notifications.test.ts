@@ -25,7 +25,7 @@ vi.mock('../src/main/core/store.js', () => ({
   set: (key: string, value: unknown) => store.set(key, value)
 }))
 
-import { notificationsProvider, sendTestNotification, testNotificationAccess } from '../src/main/features/widgets/notifications'
+import { clearUnread, notificationsProvider, unreadProvider, sendTestNotification, testNotificationAccess } from '../src/main/features/widgets/notifications'
 import { registerProvider, setSubscriptions } from '../src/main/server/topics'
 
 const realPlatform = Object.getOwnPropertyDescriptor(process, 'platform')
@@ -35,6 +35,7 @@ const realLocal = process.env.LOCALAPPDATA
 beforeAll(() => {
   Object.defineProperty(process, 'platform', { value: 'win32', configurable: true })
   registerProvider(notificationsProvider)
+  registerProvider(unreadProvider)
   env.root = fs.mkdtempSync(path.join(os.tmpdir(), 'vibething-notif-'))
   fs.mkdirSync(path.join(env.root, 'userData'), { recursive: true })
 })
@@ -219,6 +220,37 @@ describe('notifications provider', () => {
     addNew(GOOGLE('Late', 'after unsubscribe'))
     await tick()
     expect(vi.getTimerCount()).toBe(0)
+  })
+})
+
+describe('unread provider', () => {
+  const last = (c: ReturnType<typeof fakeClient>) => c.sent.filter(m => m.type === 'unread').at(-1)?.data
+
+  it('tells who is waiting, right from the start, and forgets them when read', async () => {
+    addNew(GOOGLE('Bob', 'hi'))
+    addNew(WHATSAPP('Sam'), 3)
+    client = fakeClient()
+    await setSubscriptions(client.ws as never, ['unread'])
+    expect(last(client)).toEqual({ count: 1, senders: ['Bob'] })
+    addNew(GOOGLE('Alex', 'hey'))
+    await tick()
+    expect(last(client)).toEqual({ count: 2, senders: ['Alex', 'Bob'] })
+    db.exec('DELETE FROM Notification')
+    await tick(4000)
+    expect(last(client)).toEqual({ count: 0, senders: [] })
+  })
+
+  it('a tap clears it, and only something new brings it back', async () => {
+    addNew(GOOGLE('Bob', 'hi'))
+    client = fakeClient()
+    await setSubscriptions(client.ws as never, ['unread'])
+    clearUnread()
+    await tick(4000)
+    expect(last(client)).toEqual({ count: 0, senders: [] })
+    addNew(GOOGLE('Bob', 'still there?'))
+    await tick()
+    expect(last(client)).toEqual({ count: 1, senders: ['Bob'] })
+    clearUnread()
   })
 })
 

@@ -283,6 +283,7 @@ export class PreviewSocket {
       }, 1500)
     }
     const samples: Record<string, unknown> = {
+      unread: { count: 3, senders: ['Nivi', 'Alex'] },
       weather: {
         location: 'Preview City',
         units: 'metric',

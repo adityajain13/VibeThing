@@ -8,6 +8,7 @@ import { useTopic, useWantTopic } from '@/contexts/TopicsContext.tsx'
 
 import Progress from '@/components/Progress/Progress.tsx'
 import LyricsView from '@/components/LyricsView/LyricsView.tsx'
+import UnreadPill, { Unread } from '@/components/UnreadPill/UnreadPill.tsx'
 import VolumeOverlay from '@/components/VolumeOverlay/VolumeOverlay.tsx'
 
 import styles from './FullscreenPlayer.module.css'
@@ -65,6 +66,9 @@ const FullscreenPlayer: React.FC = () => {
   const showAlbum = useOption('fullscreen', 'showAlbum')
   const showTime = useOption('fullscreen', 'showTime')
   const showNotifications = useOption('fullscreen', 'showNotifications')
+  const notifStyle = useChoice('fullscreen', 'notifStyle')
+  const showPopup = showNotifications && notifStyle === 'popup'
+  const showUnread = showNotifications && notifStyle === 'unread'
   const notifSeconds = useSlider('fullscreen', 'notifSeconds')
   const show = {
     artist: useOption('fullscreen', 'showArtist'),
@@ -110,13 +114,17 @@ const FullscreenPlayer: React.FC = () => {
   const shown = fullscreen !== null
 
   // Windows notifications for the header banner; only streamed while the player is open
-  useWantTopic('notifications', showNotifications && shown)
+  useWantTopic('notifications', showPopup && shown)
+  // kept up to date with the player closed too, so the count is right when it opens
+  useWantTopic('unread', showUnread)
+  const unreadNow = useTopic<Unread>('unread')
+  const unread = showUnread && unreadNow && unreadNow.count > 0 ? unreadNow : null
   const latestNotif = useTopic<WindowsNotification | null>('notifications')
   const [notif, setNotif] = useState<WindowsNotification | null>(null)
   const shownNotifId = useRef<number | null>(null)
   const notifTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => {
-    if (!showNotifications || !latestNotif) return
+    if (!showPopup || !latestNotif) return
     // only what arrives while the player is open is shown, never a replay of an old one
     if (latestNotif.id === shownNotifId.current) return
     shownNotifId.current = latestNotif.id
@@ -124,7 +132,7 @@ const FullscreenPlayer: React.FC = () => {
     setNotif(latestNotif)
     clearTimeout(notifTimer.current)
     notifTimer.current = setTimeout(() => setNotif(null), notifSeconds * 1000)
-  }, [latestNotif, showNotifications, shown, notifSeconds])
+  }, [latestNotif, showPopup, shown, notifSeconds])
   useEffect(() => () => clearTimeout(notifTimer.current), [])
 
   // only offer views that have something in them
@@ -193,12 +201,12 @@ const FullscreenPlayer: React.FC = () => {
     <div className={styles.player} data-shown={shown} data-view={view}>
       {image && show.background && <img src={image} alt="" className={styles.background} />}
 
-      <div className={styles.top}>
+      <div className={styles.top} data-unread={unread !== null}>
         <button className={styles.close} onClick={() => setFullscreen(null)} aria-label="Close">
           <span className="material-icons">keyboard_arrow_down</span>
         </button>
         {showTime && time && <span className={`${styles.clock} tnum`}>{time.time}</span>}
-        {notif ? (
+        {notif && showPopup ? (
           <button className={styles.notif} onClick={() => setNotif(null)}>
             <span className="material-icons">chat</span>
             <span className={styles.notifText}>
@@ -220,6 +228,7 @@ const FullscreenPlayer: React.FC = () => {
             ))}
           </div>
         )}
+        {unread && <UnreadPill unread={unread} />}
         {show.like && supports('like') && playerData && !isGame ? (
           <button
             className={styles.like}

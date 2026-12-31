@@ -26,6 +26,7 @@ const EXPORTED_KEYS = [
   'launchOnStartup',
   'launchMinimized',
   'notificationFilter',
+  'unreadClear',
   'gameMode',
   'gameOverride',
   'gameIgnore'

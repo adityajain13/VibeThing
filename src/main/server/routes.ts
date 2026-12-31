@@ -7,6 +7,7 @@ import { carThing } from '../device/carthing.js'
 import { media } from '../media/manager.js'
 import { getLyrics } from '../features/lyrics.js'
 import { getClientConfig, getPublicMacros } from '../features/config.js'
+import { clearUnread } from '../features/widgets/notifications.js'
 import { applyBrightness, nightMessage } from '../features/night.js'
 import { setAsleep } from '../device/backlight.js'
 import { openShortcut, runMacro, runPlaybackAction } from '../features/macros.js'
@@ -79,6 +80,8 @@ on('macros', 'run', async (c, id) => {
   send(c, 'macros', { id, ok }, 'result')
 })
 on('macros', 'playback', (_c, action) => runPlaybackAction(action as PlaybackButtonAction))
+
+on('unread', 'clear', () => clearUnread())
 
 on('mixer', 'volume', (_c, d) => {
   const { id, volume } = fields(d)

@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 
 import { on, send, useLink } from '@/lib/link.ts'
 
-const TOPICS = ['weather', 'system', 'calendar', 'mixer', 'notifications'] as const
+const TOPICS = ['weather', 'system', 'calendar', 'mixer', 'notifications', 'unread'] as const
 export type Topic = (typeof TOPICS)[number]
 
 interface TopicsContextProps {

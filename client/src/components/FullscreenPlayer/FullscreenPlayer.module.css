@@ -77,6 +77,18 @@
   justify-content: center;
 }
 
+/* the unread pill needs the room, so the tabs stand next to the clock instead */
+.top[data-unread='true'] .tabs {
+  position: static;
+  transform: none;
+  flex-shrink: 0;
+  margin-left: 10px;
+}
+
+.top[data-unread='true'] .spacer {
+  display: none;
+}
+
 /* a Windows notification, shown in place of the view tabs for a few seconds */
 .notif {
   all: unset;

@@ -134,11 +134,13 @@ function formatToastTime(at: string) {
 
 const NotificationsCard: React.FC = () => {
   const [filter, setFilter] = useState('')
+  const [clears, setClears] = useState('windows')
   const [loaded, setLoaded] = useState(false)
   const [status, setStatus] = useState<NotificationTest | 'testing' | null>(null)
   const [sent, setSent] = useState<boolean | 'sending' | null>(null)
 
   useEffect(() => {
+    window.api.getStorageValue('unreadClear').then(v => v === 'tap' && setClears('tap'))
     window.api.getStorageValue('notificationFilter').then(v => {
       setFilter(v === null || v === undefined ? 'messages.google.com' : String(v))
       setLoaded(true)
@@ -164,8 +166,8 @@ const NotificationsCard: React.FC = () => {
         <span className="material-icons">notifications</span>Notifications
       </h3>
       <p className={styles.help}>
-        Shows new Windows notifications at the top of the fullscreen player on the CarThing. Turn it on under
-        Appearance → Fullscreen player. For Google Messages, keep messages.google.com open in Firefox with
+        Shows who has unread messages, or each new message, at the top of the fullscreen player on the CarThing.
+        Turn it on and choose which under Appearance → Fullscreen player. For Google Messages, keep messages.google.com open in Firefox with
         notifications allowed.
       </p>
       <div className={styles.field}>
@@ -212,6 +214,20 @@ const NotificationsCard: React.FC = () => {
             ))}
         </>
       )}
+      <div className={styles.field}>
+        <label>Unread names go away when</label>
+        <Segmented
+          value={clears}
+          options={[
+            { value: 'windows', label: 'Read or dismissed' },
+            { value: 'tap', label: 'I tap them' }
+          ]}
+          onChange={v => {
+            setClears(v)
+            window.api.setStorageValue('unreadClear', v)
+          }}
+        />
+      </div>
       <div className={styles.calRow}>
         <button className={styles.ghostBtn} onClick={sendTest} disabled={sent === 'sending'}>
           <span className="material-icons">send</span>
@@ -223,7 +239,7 @@ const NotificationsCard: React.FC = () => {
           <span className="material-icons">{sent ? 'check_circle' : 'info'}</span>
           {sent
             ? 'Sent to the CarThing. It should appear at the top of the fullscreen player.'
-            : 'Open the fullscreen player on the CarThing first, with Notifications in the header turned on.'}
+            : 'Turn on Notifications in the header first, and open the fullscreen player on the CarThing.'}
         </p>
       )}
     </section>

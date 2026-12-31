@@ -75,6 +75,7 @@ export const TEXT_GROUPS: TextGroup[] = [
       { key: 'miniArtist', label: 'Mini player: artist', size: 14, weight: 500 },
       { key: 'clock', label: 'Time', size: 20, weight: 700 },
       { key: 'notifTitle', label: 'Notification: sender', size: 16, weight: 800 },
+      { key: 'unread', label: 'Unread pill', size: 18, weight: 700 },
       { key: 'notifBody', label: 'Notification: message', size: 15, weight: 500 }
     ],
     options: [
@@ -91,7 +92,7 @@ export const TEXT_GROUPS: TextGroup[] = [
       { key: 'showNotifications', label: 'Notifications in the header', default: false }
     ],
     sliders: [
-      { key: 'notifSeconds', label: 'Show notifications for (seconds)', min: 3, max: 30, step: 1, default: 8, unit: 's' }
+      { key: 'notifSeconds', label: 'Show each message for (seconds)', min: 3, max: 30, step: 1, default: 8, unit: 's' }
     ],
     choices: [
       {
@@ -101,6 +102,15 @@ export const TEXT_GROUPS: TextGroup[] = [
         options: [
           { value: 'beside', label: 'Cover beside' },
           { value: 'above', label: 'Cover on top' }
+        ]
+      },
+      {
+        key: 'notifStyle',
+        label: 'Notifications',
+        default: 'unread',
+        options: [
+          { value: 'unread', label: 'Who’s unread' },
+          { value: 'popup', label: 'Each message' }
         ]
       },
       {

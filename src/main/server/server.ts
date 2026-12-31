@@ -12,7 +12,7 @@ import { weatherProvider } from '../features/widgets/weather.js'
 import { systemProvider } from '../features/widgets/system.js'
 import { calendarProvider } from '../features/widgets/calendar.js'
 import { mixerProvider } from '../features/widgets/mixer.js'
-import { notificationsProvider } from '../features/widgets/notifications.js'
+import { notificationsProvider, unreadProvider } from '../features/widgets/notifications.js'
 import { media, parseSource } from '../media/manager.js'
 import { broadcast, clients, send, type Client } from './clients.js'
 import { formatNow, startClock } from './clock.js'
@@ -185,6 +185,7 @@ class Server {
     registerProvider(calendarProvider)
     registerProvider(mixerProvider)
     registerProvider(notificationsProvider)
+    registerProvider(unreadProvider)
 
     media.on('playback', (data: unknown) => broadcast('playback', data))
 
