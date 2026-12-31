@@ -7,7 +7,13 @@ import crypto from 'crypto'
  */
 
 const XML_ENTITY = /&(#x[0-9a-f]+|#\d+|lt|gt|quot|apos|amp);/gi
-const NAMED: Record<string, string> = { lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' }
+const NAMED: Record<string, string> = {
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  amp: '&'
+}
 
 /** Decodes XML entities in one pass, so `&#38;lt;` becomes `&lt;` and not `<` */
 export function decodeXml(text: string): string {
@@ -67,13 +73,13 @@ export function filterParts(filter: string): string[] {
 
 /**
  * True when the toast should be shown. An empty filter shows everything;
- * otherwise any comma-separated part may match the XML or the app id.
+ * otherwise any comma-separated part may match the XML, the app id or the app's name.
  */
 export function matchesFilter(xml: string, appId: string | null, filter: string): boolean {
   const parts = filterParts(filter)
   if (parts.length === 0) return true
   const haystack = xml.toLowerCase()
-  const app = (appId ?? '').toLowerCase()
+  const app = `${appId ?? ''} ${readableApp(appId)}`.toLowerCase()
   return parts.some(p => haystack.includes(p) || app.includes(p))
 }
 
@@ -157,4 +163,28 @@ export function fileTimeToIso(filetime: string): string {
   } catch {
     return ''
   }
+}
+
+/**
+ * What a toast is made of, for finding out why one is not recognised. Only known-safe parts are
+ * listed (tag names, layout, website addresses, the names of its fields), so no names, messages,
+ * links or folders can end up in it.
+ */
+export function describeToast(xml: string): string {
+  const plain = decodeXml(xml)
+  const unique = (list: string[]) => [...new Set(list)].join(', ') || 'none'
+  const all = (text: string, re: RegExp) => [...text.matchAll(re)].map(m => m[1])
+  const { source } = parseToast(xml)
+  return [
+    `layout: ${unique(all(xml, /<binding\b[^>]*\btemplate="(\w+)"/g))}`,
+    `tags: ${unique(all(xml, /<([a-z]+)\b/gi))}`,
+    `texts: ${
+      all(xml, /<text\b[^>]*?(?:\/>|>([\s\S]*?)<\/text>)/g)
+        .map(t => textOf(t ?? '').length)
+        .join(', ') || 'none'
+    } characters`,
+    `attribution: ${!source ? 'none' : /^[\w-]+(\.[\w-]+)+(:\d+)?$/.test(source) ? source : 'other text'}`,
+    `websites: ${unique(all(plain, /\b(https?:\/\/[\w.-]+(?::\d+)?)/gi))}`,
+    `fields: ${unique(all(plain, /"([a-z]{2,30})"\s*:/gi))}`
+  ].join('\n')
 }

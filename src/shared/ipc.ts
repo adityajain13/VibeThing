@@ -114,14 +114,24 @@ export interface Api {
   hasPreviewClient(): Promise<boolean>
   exportSettings(): Promise<ExportResult | Failure>
   importSettings(): Promise<ImportResult | Failure>
-  getPreviewConnection(): Promise<{ port: number; password: string } | null>
+  getPreviewConnection(): Promise<{
+    port: number
+    password: string
+  } | null>
   getVlcSettings(): Promise<VlcSettings>
   saveVlcSettings(settings: VlcSettingsInput): Promise<boolean>
   testVlc(settings: { port: number; password?: string }): Promise<'ok' | 'auth' | 'offline'>
   testNotifications(): Promise<{
     ok: boolean
     error?: string
-    recent?: { app: string; source: string; at: string; matches: boolean }[]
+    recent?: {
+      app: string
+      source: string
+      at: string
+      matches: boolean
+      title: string
+      details: string
+    }[]
   }>
   sendTestNotification(): Promise<boolean>
   quitApp(): Promise<void>

@@ -1510,9 +1510,10 @@
 
 .recentRow {
   display: grid;
-  grid-template-columns: 4.5em minmax(0, 1fr) minmax(0, 1.2fr) 7.5em;
+  grid-template-columns: 4.8em 9em minmax(0, 1fr) 6em 8.5em;
   gap: 8px;
-  align-items: baseline;
+  align-items: center;
+  min-height: 34px;
 }
 
 .recentTime,
@@ -1524,6 +1525,15 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.recentSource {
+  overflow-wrap: anywhere;
+}
+
+.recentRow button {
+  padding: 5px 10px;
+  justify-content: center;
 }
 
 .recentWill {

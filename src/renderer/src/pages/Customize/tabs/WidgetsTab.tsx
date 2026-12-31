@@ -33,14 +33,23 @@ const VlcCard: React.FC = () => {
   }, [])
 
   function save(patch: { enabled?: boolean; port?: string; password?: string }) {
-    const next = { enabled: patch.enabled ?? enabled, port: Number(patch.port ?? port) || 8080 }
-    window.api.saveVlcSettings({ ...next, ...(patch.password !== undefined ? { password: patch.password } : {}) })
+    const next = {
+      enabled: patch.enabled ?? enabled,
+      port: Number(patch.port ?? port) || 8080
+    }
+    window.api.saveVlcSettings({
+      ...next,
+      ...(patch.password !== undefined ? { password: patch.password } : {})
+    })
     if (patch.password !== undefined) setHasPassword(patch.password.length > 0)
   }
 
   async function test() {
     setStatus('testing')
-    const res = await window.api.testVlc({ port: Number(port) || 8080, ...(password ? { password } : {}) })
+    const res = await window.api.testVlc({
+      port: Number(port) || 8080,
+      ...(password ? { password } : {})
+    })
     if (password) save({ password })
     setStatus(res)
   }
@@ -62,8 +71,8 @@ const VlcCard: React.FC = () => {
         />
       </div>
       <p className={styles.help}>
-        Reads VLC directly, no plugin needed. While VLC is playing it takes over
-        Now playing, with seek, volume, shuffle and repeat.
+        Reads VLC directly, no plugin needed. While VLC is playing it takes over Now playing, with seek, volume, shuffle and
+        repeat.
       </p>
       <div className={styles.dimmable} data-off={!enabled}>
         <ol className={styles.steps}>
@@ -119,6 +128,8 @@ interface RecentToast {
   source: string
   at: string
   matches: boolean
+  title: string
+  details: string
 }
 
 interface NotificationTest {
@@ -135,6 +146,8 @@ function formatToastTime(at: string) {
 const NotificationsCard: React.FC = () => {
   const [filter, setFilter] = useState('')
   const [clears, setClears] = useState('windows')
+  const [titles, setTitles] = useState(false)
+  const [copied, setCopied] = useState(false)
   const [loaded, setLoaded] = useState(false)
   const [status, setStatus] = useState<NotificationTest | 'testing' | null>(null)
   const [sent, setSent] = useState<boolean | 'sending' | null>(null)
@@ -153,6 +166,22 @@ const NotificationsCard: React.FC = () => {
     setStatus(res)
   }
 
+  /** Lets through everything from the website, or from the app when no website is named */
+  async function allow(t: RecentToast) {
+    const next = [filter.trim(), t.source || t.app.toLowerCase()].filter(Boolean).join(', ')
+    setFilter(next)
+    await window.api.setStorageValue('notificationFilter', next)
+    setStatus(await window.api.testNotifications())
+  }
+
+  async function copyDetails(recent: RecentToast[]) {
+    const text = recent.map(
+      t => `${t.app} | ${t.source || 'no website'} | ${t.matches ? 'shown' : 'filtered out'}\n${t.details}`
+    )
+    await navigator.clipboard.writeText(text.join('\n\n'))
+    setCopied(true)
+  }
+
   async function sendTest() {
     setSent('sending')
     setSent(await window.api.sendTestNotification())
@@ -166,9 +195,9 @@ const NotificationsCard: React.FC = () => {
         <span className="material-icons">notifications</span>Notifications
       </h3>
       <p className={styles.help}>
-        Shows who has unread messages, or each new message, at the top of the fullscreen player on the CarThing.
-        Turn it on and choose which under Appearance → Fullscreen player. For Google Messages, keep messages.google.com open in Firefox with
-        notifications allowed.
+        Shows who has unread messages, or each new message, at the top of the fullscreen player on the CarThing. Turn it on
+        and choose which under Appearance → Fullscreen player. For Google Messages, keep messages.google.com open in Firefox
+        with notifications allowed.
       </p>
       <div className={styles.field}>
         <label>Only show notifications containing (commas separate several)</label>
@@ -191,24 +220,48 @@ const NotificationsCard: React.FC = () => {
         <>
           <p className={status.ok ? styles.okNote : styles.problem}>
             <span className="material-icons">{status.ok ? 'check_circle' : 'error'}</span>
-            {status.ok
-              ? 'VibeThing can read your Windows notifications'
-              : `Couldn’t read notifications: ${status.error}`}
+            {status.ok ? 'VibeThing can read your Windows notifications' : `Couldn’t read notifications: ${status.error}`}
           </p>
           {status.ok &&
             (status.recent && status.recent.length > 0 ? (
-              <ul className={styles.recentList}>
-                {status.recent.map((t, i) => (
-                  <li key={i} className={styles.recentRow}>
-                    <span className={styles.recentTime}>{formatToastTime(t.at)}</span>
-                    <span className={styles.recentApp}>{t.app}</span>
-                    <span className={styles.recentSource}>{t.source || '-'}</span>
-                    <span className={t.matches ? styles.recentWill : styles.recentSkip}>
-                      {t.matches ? 'Will show' : 'Filtered out'}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+              <>
+                <ul className={styles.recentList}>
+                  {status.recent.map((t, i) => (
+                    <li key={i} className={styles.recentRow}>
+                      <span className={styles.recentTime}>{formatToastTime(t.at)}</span>
+                      <span className={styles.recentApp}>{t.app}</span>
+                      <span className={styles.recentSource}>
+                        {t.source || 'No website named'}
+                        {titles && <b> {t.title || '(no title)'}</b>}
+                      </span>
+                      {t.matches ? (
+                        <span className={styles.recentWill}>Will show</span>
+                      ) : (
+                        <>
+                          <span className={styles.recentSkip}>Filtered out</span>
+                          <button className={styles.ghostBtn} title={`Show everything from ${t.source || t.app}`} onClick={() => allow(t)}>
+                            Show these
+                          </button>
+                        </>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                <div className={styles.calRow}>
+                  <button className={styles.ghostBtn} onClick={() => setTitles(!titles)}>
+                    <span className="material-icons">{titles ? 'visibility_off' : 'visibility'}</span>
+                    {titles ? 'Hide titles' : 'Show titles'}
+                  </button>
+                  <button className={styles.ghostBtn} onClick={() => copyDetails(status.recent ?? [])}>
+                    <span className="material-icons">content_copy</span>
+                    {copied ? 'Copied' : 'Copy details'}
+                  </button>
+                </div>
+                <p className={styles.help}>
+                  Show titles to see which row is your text. Copied details hold only the app, the website and the layout,
+                  never names or messages.
+                </p>
+              </>
             ) : (
               <p className={styles.help}>No recent notifications. Send yourself a message, then test again.</p>
             ))}
@@ -275,8 +328,8 @@ const GameCard: React.FC = () => {
         <span className="material-icons">sports_esports</span>Games
       </h3>
       <p className={styles.help}>
-        While you’re playing a game, Now playing shows the game instead of your music. Steam games are found
-        automatically, and so are other games Windows’ Game Bar recognises.
+        While you’re playing a game, Now playing shows the game instead of your music. Steam games are found automatically,
+        and so are other games Windows’ Game Bar recognises.
       </p>
       <div className={styles.field}>
         <label>Show the game you’re playing</label>
@@ -385,9 +438,7 @@ const WidgetsTab: React.FC = () => {
         <p className={styles.help}>Forecasts come from Open-Meteo. No account needed.</p>
         <div className={styles.field}>
           <label>Location</label>
-          <span className={location ? '' : styles.muted}>
-            {location?.name ?? 'Not set'}
-          </span>
+          <span className={location ? '' : styles.muted}>{location?.name ?? 'Not set'}</span>
         </div>
         <form className={styles.searchRow} onSubmit={search}>
           <input
@@ -442,9 +493,8 @@ const WidgetsTab: React.FC = () => {
           <span className="material-icons">event</span>Calendars
         </h3>
         <p className={styles.help}>
-          Paste a private ICS / iCal link. In Google Calendar: Settings → your
-          calendar → “Secret address in iCal format”. Outlook: Settings →
-          Shared calendars → Publish → ICS.
+          Paste a private ICS / iCal link. In Google Calendar: Settings → your calendar → “Secret address in iCal format”.
+          Outlook: Settings → Shared calendars → Publish → ICS.
         </p>
         {calendars.map((c, i) => (
           <div key={i} className={styles.calRow}>
@@ -452,32 +502,23 @@ const WidgetsTab: React.FC = () => {
               type="color"
               className={styles.color}
               value={c.color ?? CAL_COLORS[i % CAL_COLORS.length]}
-              onChange={e =>
-                changeCalendars(calendars.map((x, j) => (j === i ? { ...x, color: e.target.value } : x)))
-              }
+              onChange={e => changeCalendars(calendars.map((x, j) => (j === i ? { ...x, color: e.target.value } : x)))}
             />
             <input
               type="text"
               className={styles.calName}
               placeholder="Name"
               value={c.name ?? ''}
-              onChange={e =>
-                changeCalendars(calendars.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))
-              }
+              onChange={e => changeCalendars(calendars.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))}
             />
             <input
               type="text"
               className={styles.grow}
               placeholder="https://calendar.google.com/…/basic.ics"
               value={c.url}
-              onChange={e =>
-                changeCalendars(calendars.map((x, j) => (j === i ? { ...x, url: e.target.value } : x)))
-              }
+              onChange={e => changeCalendars(calendars.map((x, j) => (j === i ? { ...x, url: e.target.value } : x)))}
             />
-            <button
-              className={styles.iconBtn}
-              onClick={() => changeCalendars(calendars.filter((_, j) => j !== i))}
-            >
+            <button className={styles.iconBtn} onClick={() => changeCalendars(calendars.filter((_, j) => j !== i))}>
               <span className="material-icons">close</span>
             </button>
           </div>
@@ -487,7 +528,11 @@ const WidgetsTab: React.FC = () => {
           onClick={() =>
             changeCalendars([
               ...calendars,
-              { url: '', name: '', color: CAL_COLORS[calendars.length % CAL_COLORS.length] }
+              {
+                url: '',
+                name: '',
+                color: CAL_COLORS[calendars.length % CAL_COLORS.length]
+              }
             ])
           }
         >
@@ -506,9 +551,8 @@ const WidgetsTab: React.FC = () => {
           <span className="material-icons">memory</span>PC stats & mixer
         </h3>
         <p className={styles.help}>
-          Nothing to set up. They only collect data while they’re on the
-          screen you’re looking at on the CarThing. The mixer needs Windows;
-          GPU load shows up when your graphics driver reports it.
+          Nothing to set up. They only collect data while they’re on the screen you’re looking at on the CarThing. The mixer
+          needs Windows; GPU load shows up when your graphics driver reports it.
         </p>
       </section>
     </div>

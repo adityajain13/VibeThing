@@ -8,6 +8,7 @@ import * as store from '../../core/store.js'
 import { hasSubscribers, publish, type TopicProvider } from '../../server/topics.js'
 import { log, LogLevel } from '../../core/log.js'
 import {
+  describeToast,
   fileTimeToIso,
   matchesFilter,
   parseToast,
@@ -26,12 +27,15 @@ export interface CarThingNotification {
   at: number
 }
 
-/** One of the newest toasts, without its title or body (those are private) */
+/** One of the newest toasts. The window only shows the title when asked to; the body is never sent. */
 export interface RecentToast {
   app: string
   source: string
   at: string
   matches: boolean
+  title: string
+  /** Its structure without anything personal */
+  details: string
 }
 
 const POLL_MS = 2000
@@ -295,7 +299,7 @@ export function sendTestNotification(): boolean {
   return hasSubscribers('notifications')
 }
 
-/** Checks that the Windows notification database can be read, and lists the newest toasts (no titles or bodies) */
+/** Checks that the Windows notification database can be read, and lists the newest toasts (no bodies) */
 export function testNotificationAccess(): { ok: boolean; error?: string; recent?: RecentToast[] } {
   if (process.platform !== 'win32') return { ok: false, error: 'Windows only' }
   let rows: ToastRow[]
@@ -314,6 +318,8 @@ export function testNotificationAccess(): { ok: boolean; error?: string; recent?
       return {
         app: readableApp(row.app),
         source: parseToast(xml).source,
+        title: parseToast(xml).title,
+        details: describeToast(xml),
         at: fileTimeToIso(String(row.arrival)),
         matches: matchesFilter(xml, row.app, filter)
       }

@@ -25,7 +25,13 @@ vi.mock('../src/main/core/store.js', () => ({
   set: (key: string, value: unknown) => store.set(key, value)
 }))
 
-import { clearUnread, notificationsProvider, unreadProvider, sendTestNotification, testNotificationAccess } from '../src/main/features/widgets/notifications'
+import {
+  clearUnread,
+  notificationsProvider,
+  unreadProvider,
+  sendTestNotification,
+  testNotificationAccess
+} from '../src/main/features/widgets/notifications'
 import { registerProvider, setSubscriptions } from '../src/main/server/topics'
 
 const realPlatform = Object.getOwnPropertyDescriptor(process, 'platform')
@@ -33,7 +39,10 @@ const realLocal = process.env.LOCALAPPDATA
 
 // one folder for the whole file: the logger keeps the first log path it is given
 beforeAll(() => {
-  Object.defineProperty(process, 'platform', { value: 'win32', configurable: true })
+  Object.defineProperty(process, 'platform', {
+    value: 'win32',
+    configurable: true
+  })
   registerProvider(notificationsProvider)
   registerProvider(unreadProvider)
   env.root = fs.mkdtempSync(path.join(os.tmpdir(), 'vibething-notif-'))
@@ -153,7 +162,11 @@ describe('notifications provider', () => {
     expect(c.sent).toHaveLength(1)
     expect(c.sent[0]).toMatchObject({
       type: 'notifications',
-      data: { title: 'Alex', body: 'Are you free tonight?', source: 'messages.google.com' }
+      data: {
+        title: 'Alex',
+        body: 'Are you free tonight?',
+        source: 'messages.google.com'
+      }
     })
     expect(typeof c.sent[0].data.id).toBe('number')
   })
@@ -255,20 +268,21 @@ describe('unread provider', () => {
 })
 
 describe('testNotificationAccess', () => {
-  it('lists the 8 newest toasts newest first, with no titles or bodies', () => {
+  it('lists the 8 newest toasts newest first, with no bodies', () => {
     for (let i = 1; i <= 10; i++) addNew(GOOGLE(`Secret title ${i}`, `Secret body ${i}`), i % 2 ? 1 : 2)
     const res = testNotificationAccess()
     expect(res.ok).toBe(true)
     expect(res.recent).toHaveLength(8)
     expect(res.recent![0].at).toBe('2026-12-29T12:00:10.000Z')
     expect(res.recent![7].at).toBe('2026-12-29T12:00:03.000Z')
-    expect(res.recent![0]).toEqual({
+    expect(res.recent![0]).toMatchObject({
+      title: 'Secret title 10',
       app: 'Firefox',
       source: 'messages.google.com',
       at: '2026-12-29T12:00:10.000Z',
       matches: true
     })
-    expect(JSON.stringify(res)).not.toContain('Secret')
+    expect(JSON.stringify(res)).not.toContain('Secret body')
   })
 
   it('shows whether each toast passes the filter, and names apps', () => {
@@ -281,13 +295,38 @@ describe('testNotificationAccess', () => {
     ])
   })
 
+  it('can match by the name of the app when the website is not mentioned', () => {
+    store.set('notificationFilter', 'messages.google.com, firefox')
+    addNew('<toast><visual><binding template="ToastText03"><text id="1">Bob</text></binding></visual></toast>', 2)
+    expect(testNotificationAccess().recent![0]).toMatchObject({
+      app: 'Firefox',
+      source: '',
+      matches: true
+    })
+  })
+
+  it('describes a toast without anything personal in it', () => {
+    addNew(
+      '<toast launch="program&#10;firefox&#10;profile&#10;C:\\Users\\Aditya\\AppData\\x&#10;action&#10;{&quot;origin&quot;:&quot;https://messages.google.com&quot;}">' +
+        '<visual><binding template="ToastImageAndText04"><image src="file:///C:/Users/Aditya/a.png"/><text id="1">Bob Smith</text><text id="2">dinner?</text></binding></visual></toast>',
+      2
+    )
+    const { details } = testNotificationAccess().recent![0]
+    expect(details).toContain('https://messages.google.com')
+    expect(details).toContain('texts: 9, 7 characters')
+    expect(details).not.toMatch(/Aditya|Bob|dinner|Users/)
+  })
+
   it('returns an empty list when there are no toasts', () => {
     expect(testNotificationAccess()).toEqual({ ok: true, recent: [] })
   })
 
   it('reports an error when the database is missing', () => {
     db.close()
-    fs.rmSync(path.join(process.env.LOCALAPPDATA!, 'Microsoft'), { recursive: true, force: true })
+    fs.rmSync(path.join(process.env.LOCALAPPDATA!, 'Microsoft'), {
+      recursive: true,
+      force: true
+    })
     const res = testNotificationAccess()
     expect(res.ok).toBe(false)
     expect(res.error).toEqual(expect.any(String))
@@ -306,7 +345,11 @@ describe('sendTestNotification', () => {
     expect(c.sent).toHaveLength(1)
     expect(c.sent[0]).toMatchObject({
       type: 'notifications',
-      data: { title: 'VibeThing', body: 'This is a test notification', source: 'VibeThing' }
+      data: {
+        title: 'VibeThing',
+        body: 'This is a test notification',
+        source: 'VibeThing'
+      }
     })
   })
 })
