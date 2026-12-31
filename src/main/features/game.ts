@@ -4,6 +4,7 @@ import fs from 'fs'
 import path from 'path'
 import axios from 'axios'
 
+import { minecraftIcon } from './minecraft.js'
 import { windowsHelper } from './windowsHelper.js'
 import * as store from '../core/store.js'
 import { log, LogLevel } from '../core/log.js'
@@ -20,6 +21,8 @@ export type CurrentGame = {
   source: 'steam' | 'exe'
   steamId?: string
   icon?: string
+  /** Set for Minecraft: the Java it runs in */
+  javaPath?: string
 }
 
 type GameEvents = {
@@ -30,7 +33,9 @@ export interface GameResponse {
   ok: boolean
   steamPath?: string
   steam?: { id: string; name: string }[]
-  others?: { path: string; name: string; icon?: string }[]
+  others?: { path: string; name: string; icon?: string | null }[]
+  /** Games running inside Java. The program file only says which Java it is, so these go by their window. */
+  java?: { path: string; title: string; minecraft: boolean; icon?: string | null }[]
   error?: string
 }
 
@@ -64,7 +69,21 @@ export function pickGame(res: GameResponse, ignore: string[]): CurrentGame | nul
       key: 'exe:' + full,
       name: proc.name,
       source: 'exe',
-      icon: proc.icon
+      icon: proc.icon ?? undefined
+    }
+  }
+
+  for (const proc of res.java ?? []) {
+    const minecraft = proc.minecraft || /^minecraft\b/i.test(proc.title)
+    // the title also holds the version and the world: "Minecraft* 1.21.4 - Singleplayer"
+    const name = minecraft ? 'Minecraft' : proc.title.trim()
+    if (!name || ignore.includes(name.toLowerCase())) continue
+    return {
+      key: 'java:' + name.toLowerCase(),
+      name,
+      source: 'exe',
+      icon: proc.icon ?? undefined,
+      ...(minecraft ? { javaPath: proc.path } : {})
     }
   }
 
@@ -176,7 +195,10 @@ class GameWatcher extends (EventEmitter as new () => TypedEmitter<GameEvents>) {
     let image: Buffer | null = null
     if (game.source === 'steam' && game.steamId) {
       image = await this.steamImage(game.steamId)
-    } else if (game.icon) {
+    } else if (game.javaPath) {
+      image = await minecraftIcon(game.javaPath)
+    }
+    if (!image && game.icon) {
       image = Buffer.from(game.icon, 'base64')
     }
 

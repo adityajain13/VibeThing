@@ -86,3 +86,23 @@ describe('pickGame', () => {
     expect(pickGame({ ok: true, others: [{ path: 'D:\\x\\Foo.exe', name: 'Foo' }] }, ['foo.exe'])).toBeNull()
   })
 })
+
+describe('games that run in Java', () => {
+  const javaPath = 'C:\\Users\\me\\AppData\\Roaming\\ModrinthApp\\meta\\java_versions\\zulu25\\bin\\javaw.exe'
+
+  it('shows Minecraft, not the Java it runs in, and stays the same game between worlds', () => {
+    const at = (title: string) =>
+      pickGame({ ok: true, java: [{ path: javaPath, title, minecraft: true, icon: 'abc' }] }, [])
+    expect(at('Minecraft* 1.21.4 - Singleplayer')).toEqual({
+      key: 'java:minecraft', name: 'Minecraft', source: 'exe', icon: 'abc', javaPath
+    })
+    expect(at('Minecraft* 1.21.4 - Multiplayer (3rd-party Server)')?.key).toBe('java:minecraft')
+    expect(at('My Modpack 2.0')?.name).toBe('Minecraft')
+  })
+
+  it('names other Java games after their window and can ignore them', () => {
+    const res: GameResponse = { ok: true, java: [{ path: 'C:\\Java\\javaw.exe', title: 'Project Zomboid', minecraft: false }] }
+    expect(pickGame(res, [])).toMatchObject({ key: 'java:project zomboid', name: 'Project Zomboid' })
+    expect(pickGame(res, ['project zomboid'])).toBeNull()
+  })
+})

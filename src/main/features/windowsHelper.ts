@@ -157,6 +157,11 @@ namespace VibeThing {
             var p = Process.GetProcessById((int)s.Pid);
             s.Name = p.ProcessName.ToLowerInvariant();
             try { s.Desc = p.MainModule.FileVersionInfo.FileDescription; } catch {}
+            // a Java game: the file only says which Java it is, the window says which game
+            if (s.Name == "javaw" || s.Name == "java") {
+              string title = p.MainWindowTitle;
+              if (!string.IsNullOrEmpty(title)) s.Desc = title.StartsWith("Minecraft", StringComparison.OrdinalIgnoreCase) ? "Minecraft" : title;
+            }
             if (string.IsNullOrEmpty(s.Desc)) s.Desc = p.ProcessName;
           } catch { continue; }
         }
@@ -261,6 +266,36 @@ namespace VibeThing {
         }
       } catch { return null; }
       finally { DestroyIcon(handles[0]); }
+    }
+
+    [DllImport("user32.dll")]
+    static extern IntPtr SendMessageTimeout(IntPtr hwnd, uint msg, IntPtr w, IntPtr l, uint flags, uint ms, out IntPtr result);
+
+    [DllImport("user32.dll", EntryPoint = "GetClassLongPtrW")]
+    static extern IntPtr GetClassLongPtr(IntPtr hwnd, int index);
+
+    // The icon a window shows, as base64 PNG, or null. These are small, so they are enlarged with hard edges.
+    public static string WindowIconPng(IntPtr hwnd) {
+      const uint WM_GETICON = 0x7F, SMTO_ABORTIFHUNG = 2;
+      const int ICON_BIG = 1, GCLP_HICON = -14;
+      IntPtr handle;
+      SendMessageTimeout(hwnd, WM_GETICON, new IntPtr(ICON_BIG), IntPtr.Zero, SMTO_ABORTIFHUNG, 500, out handle);
+      if (handle == IntPtr.Zero) handle = GetClassLongPtr(hwnd, GCLP_HICON);
+      if (handle == IntPtr.Zero) return null;
+      try {
+        // the icon belongs to the window, so it is not destroyed here
+        using (var icon = System.Drawing.Icon.FromHandle(handle))
+        using (var small = icon.ToBitmap())
+        using (var big = new Bitmap(256, 256))
+        using (var g = Graphics.FromImage(big))
+        using (var ms = new MemoryStream()) {
+          g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.NearestNeighbor;
+          g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.Half;
+          g.DrawImage(small, new Rectangle(0, 0, 256, 256));
+          big.Save(ms, ImageFormat.Png);
+          return Convert.ToBase64String(ms.ToArray());
+        }
+      } catch { return null; }
     }
 
     static readonly HashSet<byte> Extended = new HashSet<byte> {
@@ -454,6 +489,25 @@ function Get-VibeVlcIcon {
   }
 }
 
+$script:vibeJava = @{}
+
+# Whether a Java process is Minecraft, from its folder or command line, looked up once per process.
+# The command line holds the player's login, so only yes or no ever leaves this function.
+function Test-VibeMinecraft($proc, $exePath) {
+  $id = "$($proc.Id) $exePath"
+  if ($script:vibeJava.ContainsKey($id)) { return $script:vibeJava[$id] }
+  $yes = $exePath -match 'minecraft|modrinth|prismlauncher|curseforge'
+  if (-not $yes) {
+    try {
+      $info = Get-CimInstance Win32_Process -Filter "ProcessId = $($proc.Id)" -OperationTimeoutSec 2
+      $yes = [string]$info.CommandLine -match 'minecraft'
+    } catch {}
+  }
+  if ($script:vibeJava.Count -gt 50) { $script:vibeJava.Clear() }
+  $script:vibeJava[$id] = $yes
+  return $yes
+}
+
 # The PC game being played: Steam apps that are running, then other running games from the Game Bar list
 function Get-VibeGame {
   try {
@@ -473,11 +527,23 @@ function Get-VibeGame {
 
     Update-VibeGamePaths
     $others = New-Object System.Collections.ArrayList
+    $java = New-Object System.Collections.ArrayList
     $seen = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
     foreach ($proc in @(Get-Process -ErrorAction SilentlyContinue)) {
       try {
         $exePath = [string]$proc.Path
         if ($exePath -eq '') { continue }
+        if ($proc.ProcessName -eq 'javaw' -or $proc.ProcessName -eq 'java') {
+          # no window: a server, a launcher's helper, or a game that is still starting
+          $title = ([string]$proc.MainWindowTitle).Trim()
+          if ($title -eq '') { continue }
+          $isMinecraft = Test-VibeMinecraft $proc $exePath
+          if (-not $isMinecraft -and -not $script:vibeGamePaths.Contains($exePath)) { continue }
+          $icon = $null
+          try { $icon = [VibeThing.Api]::WindowIconPng($proc.MainWindowHandle) } catch {}
+          [void]$java.Add([ordered]@{ path = $exePath; title = $title; minecraft = [bool]$isMinecraft; icon = $icon })
+          continue
+        }
         if (-not $script:vibeGamePaths.Contains($exePath)) { continue }
         if (-not $seen.Add($exePath)) { continue }
         $info = (Get-Item -LiteralPath $exePath).VersionInfo
@@ -492,11 +558,13 @@ function Get-VibeGame {
 
     $steamList = $steam.ToArray()
     $otherList = $others.ToArray()
+    $javaList = $java.ToArray()
     $o = [ordered]@{
       ok = $true
       steamPath = $steamPath
       steam = $steamList
       others = $otherList
+      java = $javaList
     }
     return ($o | ConvertTo-Json -Compress -Depth 4)
   } catch {
