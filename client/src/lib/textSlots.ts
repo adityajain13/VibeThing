@@ -30,6 +30,8 @@ export interface TextGroup {
   sliders?: { key: string; label: string; min: number; max: number; step?: number; default: number; unit?: string }[]
   /** pick-one settings shown as segmented buttons */
   choices?: { key: string; label: string; options: { value: string; label: string }[]; default: string }[]
+  /** colours: one of the named ones below or a hex value */
+  colours?: { key: string; label: string; named: { value: string; label: string }[]; default: string }[]
 }
 
 export const TEXT_GROUPS: TextGroup[] = [
@@ -75,7 +77,6 @@ export const TEXT_GROUPS: TextGroup[] = [
       { key: 'miniArtist', label: 'Mini player: artist', size: 14, weight: 500 },
       { key: 'clock', label: 'Time', size: 20, weight: 700 },
       { key: 'notifTitle', label: 'Notification: sender', size: 16, weight: 800 },
-      { key: 'unread', label: 'Unread pill', size: 18, weight: 700 },
       { key: 'notifBody', label: 'Notification: message', size: 15, weight: 500 }
     ],
     options: [
@@ -109,7 +110,7 @@ export const TEXT_GROUPS: TextGroup[] = [
         label: 'Notifications',
         default: 'unread',
         options: [
-          { value: 'unread', label: 'Who’s unread' },
+          { value: 'unread', label: 'Unread pill' },
           { value: 'popup', label: 'Each message' }
         ]
       },
@@ -120,6 +121,84 @@ export const TEXT_GROUPS: TextGroup[] = [
         options: [
           { value: 'beside', label: 'Beside the bar' },
           { value: 'below', label: 'Below the bar' }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'unread',
+    label: 'Unread pill',
+    icon: 'mark_chat_unread',
+    slots: [
+      { key: 'count', label: 'Number', size: 18, weight: 800 },
+      { key: 'names', label: 'Names', size: 18, weight: 700 }
+    ],
+    options: [
+      { key: 'showCount', label: 'Number' },
+      { key: 'showNames', label: 'Names' },
+      { key: 'scroll', label: 'Scroll long lists' }
+    ],
+    sliders: [
+      { key: 'glass', label: 'Glass strength', min: 0, max: 100, default: 13 },
+      { key: 'width', label: 'Widest it can get', min: 20, max: 100, default: 100 },
+      { key: 'speed', label: 'Scroll speed', min: 25, max: 300, step: 25, default: 100 }
+    ],
+    choices: [
+      {
+        key: 'place',
+        label: 'Place',
+        default: 'top',
+        options: [
+          { value: 'top', label: 'Top' },
+          { value: 'bottom', label: 'Bottom' }
+        ]
+      },
+      {
+        key: 'align',
+        label: 'Side',
+        default: 'center',
+        options: [
+          { value: 'left', label: 'Left' },
+          { value: 'center', label: 'Middle' },
+          { value: 'right', label: 'Right' }
+        ]
+      }
+    ],
+    colours: [
+      {
+        key: 'circle',
+        label: 'Number circle',
+        default: 'glass',
+        named: [
+          { value: 'glass', label: 'Glass' },
+          { value: 'accent', label: 'Accent' }
+        ]
+      },
+      {
+        key: 'number',
+        label: 'Number',
+        default: 'auto',
+        named: [
+          { value: 'auto', label: 'Automatic' },
+          { value: 'accent', label: 'Accent' }
+        ]
+      },
+      {
+        key: 'text',
+        label: 'Names',
+        default: 'white',
+        named: [
+          { value: 'white', label: 'White' },
+          { value: 'accent', label: 'Accent' }
+        ]
+      },
+      {
+        key: 'tint',
+        label: 'Glass colour',
+        default: 'clear',
+        named: [
+          { value: 'clear', label: 'Clear' },
+          { value: 'accent', label: 'Accent' }
         ]
       }
     ]
@@ -296,4 +375,26 @@ export function choiceValue(options: WidgetOptions | undefined, group: string, k
   const c = TEXT_GROUPS.find(g => g.id === group)?.choices?.find(o => o.key === key)
   if (typeof v === 'string' && c?.options.some(o => o.value === v)) return v
   return c?.default ?? ''
+}
+
+const HEX = /^#[0-9a-f]{6}$/i
+
+/** A named colour's name, or a hex value */
+export function colourValue(options: WidgetOptions | undefined, group: string, key: string) {
+  const v = options?.[group]?.[key]
+  const c = TEXT_GROUPS.find(g => g.id === group)?.colours?.find(o => o.key === key)
+  if (typeof v === 'string' && (HEX.test(v) || c?.named.some(o => o.value === v))) return v
+  return c?.default ?? ''
+}
+
+/** "r, g, b" of a hex colour, for rgba() */
+export function rgbOf(hex: string) {
+  const n = parseInt(hex.slice(1), 16)
+  return `${n >> 16}, ${(n >> 8) & 255}, ${n & 255}`
+}
+
+/** Black or white, whichever reads better on the colour */
+export function inkOn(hex: string) {
+  const [r, g, b] = rgbOf(hex).split(', ').map(Number)
+  return (r * 299 + g * 587 + b * 114) / 1000 > 140 ? '#000000' : '#ffffff'
 }

@@ -1,4 +1,5 @@
 import { useChoice, useOption, useSlider } from '@/lib/useOption.ts'
+import { isPreview } from '@/lib/preview.ts'
 import { useServerTime } from '@/lib/useServerTime.ts'
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
@@ -20,6 +21,8 @@ interface WindowsNotification {
   source: string
   at: number
 }
+
+const SAMPLE_UNREAD: Unread = { count: 3, senders: ['Nivi', 'Alex'] }
 
 const VIEWS: { id: FullscreenView; label: string }[] = [
   { id: 'cover', label: 'Now playing' },
@@ -117,8 +120,11 @@ const FullscreenPlayer: React.FC = () => {
   useWantTopic('notifications', showPopup && shown)
   // kept up to date with the player closed too, so the count is right when it opens
   useWantTopic('unread', showUnread)
-  const unreadNow = useTopic<Unread>('unread')
+  const unreadTopic = useTopic<Unread>('unread')
+  // the desktop app's preview always has something to show, also when nobody has written
+  const unreadNow = isPreview && !unreadTopic?.count ? SAMPLE_UNREAD : unreadTopic
   const unread = showUnread && unreadNow && unreadNow.count > 0 ? unreadNow : null
+  const unreadOnTop = useChoice('unread', 'place') === 'top'
   const latestNotif = useTopic<WindowsNotification | null>('notifications')
   const [notif, setNotif] = useState<WindowsNotification | null>(null)
   const shownNotifId = useRef<number | null>(null)
@@ -201,7 +207,7 @@ const FullscreenPlayer: React.FC = () => {
     <div className={styles.player} data-shown={shown} data-view={view}>
       {image && show.background && <img src={image} alt="" className={styles.background} />}
 
-      <div className={styles.top} data-unread={unread !== null}>
+      <div className={styles.top} data-unread={unread !== null && unreadOnTop}>
         <button className={styles.close} onClick={() => setFullscreen(null)} aria-label="Close">
           <span className="material-icons">keyboard_arrow_down</span>
         </button>
@@ -228,7 +234,7 @@ const FullscreenPlayer: React.FC = () => {
             ))}
           </div>
         )}
-        {unread && <UnreadPill unread={unread} />}
+        {unread && unreadOnTop && <UnreadPill unread={unread} />}
         {show.like && supports('like') && playerData && !isGame ? (
           <button
             className={styles.like}
@@ -326,6 +332,11 @@ const FullscreenPlayer: React.FC = () => {
               </button>
             </div>
           )}
+        </div>
+      )}
+      {unread && !unreadOnTop && (
+        <div className={styles.bottom}>
+          <UnreadPill unread={unread} />
         </div>
       )}
       <VolumeOverlay />

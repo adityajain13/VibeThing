@@ -13,6 +13,7 @@ import {
   optionValue,
   sliderValue,
   choiceValue,
+  colourValue,
   type TextGroup
 } from '../../../../../../client/src/lib/textSlots.js'
 
@@ -74,9 +75,53 @@ const Slider: React.FC<{
   </div>
 )
 
+/** A named colour or one picked by hand */
+const ColourField: React.FC<{
+  label: string
+  value: string
+  named: { value: string; label: string }[]
+  onChange: (v: string) => void
+}> = ({ label, value, named, onChange }) => {
+  const custom = value.startsWith('#')
+  return (
+    <>
+      <div className={styles.field}>
+        <label>{label}</label>
+        <Segmented<string>
+          value={custom ? 'custom' : value}
+          onChange={v => onChange(v === 'custom' ? '#1ed760' : v)}
+          options={[...named, { value: 'custom', label: 'Custom' }]}
+        />
+      </div>
+      {custom && (
+        <div className={styles.swatches}>
+          {ACCENT_PRESETS.map(c => (
+            <button
+              key={c}
+              className={styles.colorSwatch}
+              data-active={value.toLowerCase() === c}
+              style={{ background: c }}
+              aria-label={c}
+              onClick={() => onChange(c)}
+            />
+          ))}
+          <input
+            type="color"
+            className={styles.color}
+            value={value}
+            aria-label={`${label} colour`}
+            onChange={e => onChange(e.target.value)}
+          />
+        </div>
+      )}
+    </>
+  )
+}
+
 /** Which screen / view shows a group best, and whether we had to fake one */
 function previewTarget(group: TextGroup, screens: Screen[], fsView: 'cover' | 'queue') {
   if (group.id === 'fullscreen') return { screens, screen: 0, fullscreen: fsView, synthetic: false }
+  if (group.id === 'unread') return { screens, screen: 0, fullscreen: 'cover' as const, synthetic: false }
   if (group.id === 'lyrics') return { screens, screen: 0, fullscreen: 'lyrics' as const, synthetic: false }
   if (!group.widget) return { screens, screen: 0, fullscreen: null, synthetic: false }
   const idx = screens.findIndex(s => s.columns.some(c => c.includes(group.widget as never)))
@@ -176,6 +221,10 @@ const AppearanceTab: React.FC<Props> = ({ config, macros, update }) => {
       }
     })
   }
+
+  const pillOn =
+    optionValue(config.options, 'fullscreen', 'showNotifications') &&
+    choiceValue(config.options, 'fullscreen', 'notifStyle') === 'unread'
 
   const onScreen =
     !group.widget || config.screens.some(s => s.columns.some(c => c.includes(group.widget as never)))
@@ -358,6 +407,28 @@ const AppearanceTab: React.FC<Props> = ({ config, macros, update }) => {
             </div>
           )}
 
+          {group.id === 'unread' && !pillOn && (
+            <div className={styles.card}>
+              <h3>Off right now</h3>
+              <p className={styles.help}>Shows who has unread messages at the top of the fullscreen player.</p>
+              <button
+                className={styles.primaryBtn}
+                onClick={() =>
+                  update(c => ({
+                    ...c,
+                    options: {
+                      ...(c.options ?? {}),
+                      fullscreen: { ...(c.options?.fullscreen ?? {}), showNotifications: true, notifStyle: 'unread' }
+                    }
+                  }))
+                }
+              >
+                <span className="material-icons">mark_chat_unread</span>
+                Turn on
+              </button>
+            </div>
+          )}
+
           {(group.sliders?.length || group.choices?.length) && (
             <div className={styles.card}>
               <h3>Style</h3>
@@ -383,6 +454,22 @@ const AppearanceTab: React.FC<Props> = ({ config, macros, update }) => {
                   onChange={v => setOption(sl.key, v)}
                 />
               ))}
+            </div>
+          )}
+
+          {group.colours && (
+            <div className={styles.card}>
+              <h3>Colours</h3>
+              {group.colours.map(c => (
+                <ColourField
+                  key={c.key}
+                  label={c.label}
+                  named={c.named}
+                  value={colourValue(config.options, group.id, c.key)}
+                  onChange={v => setOption(c.key, v)}
+                />
+              ))}
+              <p className={styles.help}>Accent follows the colour set under Colours, such as the album art’s.</p>
             </div>
           )}
 

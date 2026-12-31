@@ -89,6 +89,13 @@
   display: none;
 }
 
+/* the unread pill under everything else */
+.bottom {
+  position: relative;
+  display: flex;
+  padding: 0 16px 14px;
+}
+
 /* a Windows notification, shown in place of the view tabs for a few seconds */
 .notif {
   all: unset;
