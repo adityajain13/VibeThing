@@ -76,7 +76,9 @@ async fn facts() -> Facts {
         installed,
         // A first install gets the Start menu shortcut. An update keeps what is there.
         start_menu: !installed || system::start_menu_link().is_some_and(|l| l.exists()),
-        desktop: installed && system::desktop_link().is_some_and(|l| l.exists()),
+        // Off unless it was chosen here before. The old installer always made one, so that is no choice.
+        desktop: now.as_ref().is_some_and(|i| i.old_key.is_none())
+            && system::desktop_link().is_some_and(|l| l.exists()),
     }
 }
 
