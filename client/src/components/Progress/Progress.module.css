@@ -1,3 +1,9 @@
+/* its own layer, so a new second redraws the times and not the blurred cover behind them */
+.progress,
+.stacked {
+  will-change: transform;
+}
+
 .progress {
   display: flex;
   align-items: center;
@@ -34,7 +40,8 @@
   height: 100%;
   border-radius: 3px;
   background: var(--accent);
-  transition: width 250ms linear;
+  /* slid along, not widened: a width would lay out and repaint the player on every frame */
+  will-change: transform;
 }
 
 /* times under the bar */

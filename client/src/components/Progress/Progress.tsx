@@ -39,7 +39,7 @@ const Progress: React.FC<ProgressProps> = ({ showTimes = true, timesBelow = fals
   const bar = (
     <div className={styles.hit} ref={barRef} onPointerDown={onPointerDown} data-seekable={seekable}>
       <div className={styles.bar}>
-        <div className={styles.fill} style={{ width: `${pct}%` }} />
+        <div className={styles.fill} style={{ transform: `translateX(${pct - 100}%)` }} />
       </div>
     </div>
   )
